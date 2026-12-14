@@ -9,8 +9,22 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
 
+# BuildKit cache mounts (Phase D): apt .deb archives and package lists live
+# in the builder cache, NOT in image layers, so layers no longer need
+# `apt-get clean && rm -rf /var/lib/apt/lists/*` (that would also wipe the
+# cache). Within one build the lists/archives are reused across layers;
+# the final rootfs layer still cleans the (unmounted) image dirs.
+# NOTE: cache mounts are not exported by type=gha cache, and a docker-
+# container buildx builder would double-store the multi-GB rootfs on the
+# CI runner, so gha layer caching is deliberately not used (see README).
+
 # 1. Restore full dpkg file installation (docs/man/locales) and configure apt + i386 multiarch + Mozilla repo
-RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/excludes.dpkg-tmp \
+# docker-clean deletes downloaded .debs after install; remove it so the
+# /var/cache/apt cache mount actually retains archives between layers.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/excludes.dpkg-tmp \
     && dpkg --add-architecture i386 \
     && printf 'Types: deb\nURIs: %s\nSuites: resolute resolute-updates resolute-backports\nComponents: main restricted universe multiverse\nArchitectures: amd64 i386\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n\nTypes: deb\nURIs: http://security.ubuntu.com/ubuntu\nSuites: resolute-security\nComponents: main restricted universe multiverse\nArchitectures: amd64 i386\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "${UBUNTU_MIRROR}" > /etc/apt/sources.list.d/ubuntu.sources \
     && apt-get update \
@@ -20,14 +34,15 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/excludes.dpkg-tmp \
     && MOZILLA_FPR="$(gpg --batch --with-colons --show-keys /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null | grep '^fpr:' | head -n 1 | cut -d: -f10)" \
     && if [ "${MOZILLA_FPR}" != "35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3" ]; then echo "ERROR: Mozilla repo signing key fingerprint mismatch: got '${MOZILLA_FPR}'" >&2; exit 1; fi \
     && chmod 0644 /etc/apt/keyrings/packages.mozilla.org.asc \
-    && printf 'Types: deb\nURIs: https://packages.mozilla.org/apt\nSuites: mozilla\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/packages.mozilla.org.asc\n' > /etc/apt/sources.list.d/mozilla.sources \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    && printf 'Types: deb\nURIs: https://packages.mozilla.org/apt\nSuites: mozilla\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/packages.mozilla.org.asc\n' > /etc/apt/sources.list.d/mozilla.sources
 
 COPY config/apt/no-snap.pref /etc/apt/preferences.d/no-snap.pref
 COPY config/apt/mozilla.pref /etc/apt/preferences.d/mozilla.pref
 
 # 2. Layer 1: Core Ubuntu base, kernel, casper + initramfs-tools (co-installed to avoid dracut conflict), networking, bootloaders
-RUN apt-get update && apt-get install -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y \
     initramfs-tools \
     casper \
     linux-image-generic \
@@ -72,13 +87,14 @@ RUN apt-get update && apt-get install -y \
     firmware-sof-signed \
     linux-firmware \
     intel-microcode \
-    amd64-microcode \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    amd64-microcode
 
 FROM layer-core AS layer-desktop
 
 # 3. Layer 2: KDE Plasma 6 desktop, SDDM, Flatpak/Discover, Audio/BT/Print, Calamares, PyQt6
-RUN apt-get update && apt-get install -y \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y \
     plasma-desktop \
     plasma-workspace \
     plasma-session-wayland \
@@ -161,18 +177,23 @@ RUN apt-get update && apt-get install -y \
     language-pack-es \
     language-pack-kde-es \
     kmag \
-    orca \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    orca
 
 FROM layer-desktop AS layer-apps
 
-# 4. Layer 3: Native Firefox (.deb), LibreOffice, VLC, Media Codecs, Timeshift, Windows App & Gaming stack
-RUN apt-get update && apt-get install -y \
+# Flavor: full (default) or lite. Lite keeps Firefox, Discover/Flatpak,
+# Welcome, basic codecs and Timeshift, and skips the heavy apps below
+# (LibreOffice, VLC, Wine/Winetricks, Steam, Lutris, GameMode, MangoHud,
+# Gamescope, 32-bit Vulkan) for smaller ISOs / older hardware. Anything
+# skipped can still be installed later from Discover/APT.
+ARG N3XOS_FLAVOR=full
+
+# 4. Layer 3: Native Firefox (.deb), media codecs, Timeshift, and (full
+# flavor only) LibreOffice, VLC, Windows App & Gaming stack
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update && apt-get install -y \
     firefox \
-    libreoffice \
-    libreoffice-kf6 \
-    libreoffice-qt6 \
-    vlc \
     ffmpeg \
     libavcodec-extra \
     gstreamer1.0-libav \
@@ -181,23 +202,36 @@ RUN apt-get update && apt-get install -y \
     gstreamer1.0-plugins-ugly \
     gstreamer1.0-vaapi \
     timeshift \
-    wine \
-    wine64 \
-    wine32:i386 \
-    winetricks \
-    gamemode \
-    lutris \
-    steam-installer \
-    steam-devices \
-    mangohud \
-    gamescope \
     mesa-vulkan-drivers \
-    mesa-vulkan-drivers:i386 \
-    vulkan-tools \
-    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    && case "${N3XOS_FLAVOR}" in \
+        full) \
+            apt-get install -y \
+                libreoffice \
+                libreoffice-kf6 \
+                libreoffice-qt6 \
+                vlc \
+                wine \
+                wine64 \
+                wine32:i386 \
+                winetricks \
+                gamemode \
+                lutris \
+                steam-installer \
+                steam-devices \
+                mangohud \
+                gamescope \
+                mesa-vulkan-drivers:i386 \
+                vulkan-tools ;; \
+        lite) \
+            echo "N3XOS_FLAVOR=lite: skipping LibreOffice, VLC, Wine, Steam, Lutris, GameMode, MangoHud, Gamescope" ;; \
+        *) \
+            echo "ERROR: N3XOS_FLAVOR must be 'full' or 'lite', got '${N3XOS_FLAVOR}'" >&2; exit 1 ;; \
+    esac \
+    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 FROM layer-apps AS rootfs
+
+ARG N3XOS_FLAVOR=full
 
 # 5. Layer 4: N3xOS Horizon branding, Plasma 6 layouts, Plymouth, Calamares, Welcome app, system defaults
 COPY assets/generated /opt/n3xos-assets
@@ -271,6 +305,7 @@ RUN set -eux; \
     cp /opt/n3xos-config/system/hostname /etc/hostname || true; \
     install -d /usr/share/n3xos; \
     cp /opt/n3xos-config/system/hosts /usr/share/n3xos/hosts; \
+    printf '%s\n' "${N3XOS_FLAVOR}" > /usr/share/n3xos/flavor; \
     install -d /etc/systemd; \
     cp /opt/n3xos-config/system/zram-generator.conf /etc/systemd/zram-generator.conf; \
     install -d /etc/sysctl.d; \

@@ -3,8 +3,24 @@ set -euo pipefail
 
 N3XOS_VERSION="${N3XOS_VERSION:-1.0}"
 N3XOS_CODENAME="${N3XOS_CODENAME:-Horizon}"
+N3XOS_FLAVOR="${N3XOS_FLAVOR:-full}"
 SQUASHFS_COMP_LEVEL="${SQUASHFS_COMP_LEVEL:-6}"
-ISO_NAME="n3xos-${N3XOS_VERSION}-amd64.iso"
+case "${N3XOS_FLAVOR}" in
+    full)
+        ISO_NAME="n3xos-${N3XOS_VERSION}-amd64.iso"
+        VOLID="N3XOS_${N3XOS_VERSION}"
+        FLAVOR_LABEL=""
+        ;;
+    lite)
+        ISO_NAME="n3xos-${N3XOS_VERSION}-lite-amd64.iso"
+        VOLID="N3XOS_${N3XOS_VERSION}_LITE"
+        FLAVOR_LABEL=" (Lite)"
+        ;;
+    *)
+        echo "ERROR: N3XOS_FLAVOR must be 'full' or 'lite', got '${N3XOS_FLAVOR}'" >&2
+        exit 2
+        ;;
+esac
 ISO_OUT="/dist/${ISO_NAME}"
 
 WORK="/work"
@@ -94,13 +110,13 @@ mksquashfs "${ROOTFS}" "${ISO}/casper/filesystem.squashfs" \
 rm -rf "${ROOTFS}"
 
 echo "[4/6] Writing disk metadata and GRUB2 boot config..."
-printf 'N3xOS %s "%s" - Release amd64 (%s)\n' \
-    "${N3XOS_VERSION}" "${N3XOS_CODENAME}" "$(date -u +%Y%m%d)" > "${ISO}/.disk/info"
+printf 'N3xOS %s "%s"%s - Release amd64 (%s)\n' \
+    "${N3XOS_VERSION}" "${N3XOS_CODENAME}" "${FLAVOR_LABEL}" "$(date -u +%Y%m%d)" > "${ISO}/.disk/info"
 touch "${ISO}/.disk/base_installable"
 printf 'https://github.com/jsocarras975-hub/N3xOSDesk\n' > "${ISO}/.disk/release_notes_url"
 
 cat > "${ISO}/README.diskdefines" <<EOF
-#define DISKNAME  N3xOS ${N3XOS_VERSION} (${N3XOS_CODENAME})
+#define DISKNAME  N3xOS ${N3XOS_VERSION} (${N3XOS_CODENAME})${FLAVOR_LABEL}
 #define TYPE  binary
 #define TYPEbinary  1
 #define ARCH  amd64
@@ -154,7 +170,7 @@ echo "[6/6] Assembling hybrid bootable ISO at ${ISO_OUT}..."
 xorriso -as mkisofs \
     -iso-level 3 \
     -full-iso9660-filenames \
-    -volid "N3XOS_${N3XOS_VERSION}" \
+    -volid "${VOLID}" \
     -output "${ISO_OUT}" \
     -eltorito-boot boot/grub/bios.img \
         -no-emul-boot \

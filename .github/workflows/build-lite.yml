@@ -1,0 +1,93 @@
+name: Build N3xOS Lite ISO
+
+# Lite flavor (no LibreOffice/VLC/Wine/Steam/Lutris/GameMode/MangoHud/
+# Gamescope). Deliberately NOT on every push: the full build already gates
+# pushes, and a second ~20-minute build per push would double CI time.
+# Runs weekly and on manual dispatch from the Actions tab.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays 06:00 UTC
+    - cron: "0 6 * * 1"
+
+jobs:
+  build-lite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      ISO_NAME: n3xos-1.0-lite-amd64.iso
+      N3XOS_FLAVOR: lite
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python and asset dependencies
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install asset generator & QEMU verification tools
+        run: |
+          pip install pillow numpy
+          sudo apt-get update
+          sudo apt-get install -y xorriso qemu-system-x86 ovmf
+
+      - name: Generate N3xOS Horizon branding assets
+        run: python3 scripts/generate-assets.py
+
+      - name: Syntax-check scripts and Python sources
+        run: |
+          bash -n scripts/build-iso.sh scripts/assemble-iso.sh scripts/test-iso-qemu.sh config/system/n3xos-firstboot.sh
+          python3 -m py_compile apps/n3xos-welcome/n3xos_welcome.py apps/n3xos-welcome/test_welcome.py config/plasma/scripts/n3xos-layout-switcher
+
+      - name: Build N3xOS Lite ISO
+        env:
+          SQUASHFS_COMP_LEVEL: "6"
+        run: bash ./scripts/build-iso.sh --flavor lite
+
+      - name: Confirm lite flavor and heavy apps are absent
+        run: |
+          docker run --rm n3xos-rootfs:1.0-lite sh -c '
+            cat /usr/share/n3xos/flavor
+            test "$(cat /usr/share/n3xos/flavor)" = "lite"
+            for pkg in libreoffice vlc wine steam-installer lutris gamemode mangohud gamescope; do
+              if dpkg-query -W "$pkg" >/dev/null 2>&1; then
+                echo "ERROR: $pkg present in lite flavor" >&2; exit 1
+              fi
+            done
+            for pkg in firefox timeshift flatpak plasma-discover; do
+              dpkg-query -W "$pkg" >/dev/null
+            done
+            echo "lite package check OK"'
+          ls -lh dist/
+
+      - name: Run N3xOS Welcome app unit & UI tests inside lite rootfs
+        run: make test-welcome N3XOS_FLAVOR=lite
+
+      - name: Verify hybrid ISO El Torito boot tables
+        run: |
+          xorriso -indev "dist/${ISO_NAME}" -report_el_torito plain -report_system_area plain
+          (cd dist && sha256sum -c "${ISO_NAME}.sha256")
+
+      - name: Boot-test Lite ISO in QEMU (UEFI)
+        run: bash ./scripts/test-iso-qemu.sh --mode uefi --iso "dist/${ISO_NAME}" --timeout 600 --ram 4096
+
+      - name: Upload QEMU boot logs & screendumps
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: n3xos-lite-qemu-boot-evidence
+          path: |
+            build/qemu-uefi/
+          if-no-files-found: ignore
+
+      - name: Upload Lite ISO checksum artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: n3xos-1.0-lite-amd64-build-metadata
+          path: |
+            dist/n3xos-1.0-lite-amd64.iso.sha256
+            assets/generated/n3xos-logo.svg

@@ -52,7 +52,7 @@ n3xos/
 │   ├── assemble-iso.sh     # Container-side SquashFS & hybrid ISO assembler
 │   └── test-iso-qemu.sh    # Automated UEFI/BIOS QEMU boot smoke tester
 ├── Makefile
-└── .github/workflows/build-iso.yml
+└── .github/workflows/   # build-iso.yml (every push), build-lite.yml + test-install.yml (weekly/dispatch)
 ```
 
 ## Quick Start
@@ -77,6 +77,32 @@ SQUASHFS_COMP_LEVEL=3 ./scripts/build-iso.sh
 ```
 
 Output ISO and SHA256 checksum are written to `dist/n3xos-1.0-amd64.iso` and `dist/n3xos-1.0-amd64.iso.sha256`.
+
+### Lite flavor
+
+A smaller ISO without LibreOffice, VLC, Wine/Winetricks, Steam, Lutris,
+GameMode, MangoHud or Gamescope (Firefox, Discover/Flatpak, Welcome, basic
+codecs and Timeshift stay; skipped apps can be installed later):
+
+```bash
+N3XOS_FLAVOR=lite ./scripts/build-iso.sh   # or: ./scripts/build-iso.sh --flavor lite
+# or: make iso-lite
+```
+
+Output: `dist/n3xos-1.0-lite-amd64.iso`. The lite flavor is built and
+QEMU boot-tested by `.github/workflows/build-lite.yml`, which runs **only**
+on manual dispatch and a weekly schedule — not on every push, so normal
+pushes stay one build. The installed flavor is recorded in
+`/usr/share/n3xos/flavor`.
+
+Build caching: the rootfs Dockerfile uses BuildKit cache mounts for the apt
+archive/list caches, so layers in one build reuse downloaded `.deb`s and
+package lists instead of re-fetching them, and the caches never land in the
+image. GitHub Actions layer caching (`type=gha`) is deliberately **not**
+used: cache mounts are not exported by it, a `docker-container` buildx
+builder would double-store the multi-GB rootfs on the runner (disk risk
+next to the ISO assembly), and a cached apt layer would silently freeze
+package versions until the Dockerfile changes.
 
 Builds track the current Ubuntu 26.04 package archive at build time and are not bit-for-bit reproducible; two builds on different days may contain different package versions.
 

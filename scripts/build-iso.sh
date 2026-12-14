@@ -3,8 +3,34 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 N3XOS_VERSION="${N3XOS_VERSION:-1.0}"
+# Flavor: full (default) or lite; env N3XOS_FLAVOR or --flavor <full|lite>
+N3XOS_FLAVOR="${N3XOS_FLAVOR:-full}"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --flavor)
+            N3XOS_FLAVOR="$2"
+            shift 2
+            ;;
+        --flavor=*)
+            N3XOS_FLAVOR="${1#--flavor=}"
+            shift
+            ;;
+        *)
+            echo "Usage: $0 [--flavor full|lite]" >&2
+            exit 2
+            ;;
+    esac
+done
+case "${N3XOS_FLAVOR}" in
+    full) FLAVOR_SUFFIX="" ;;
+    lite) FLAVOR_SUFFIX="-lite" ;;
+    *)
+        echo "ERROR: N3XOS_FLAVOR must be 'full' or 'lite', got '${N3XOS_FLAVOR}'" >&2
+        exit 2
+        ;;
+esac
 SQUASHFS_COMP_LEVEL="${SQUASHFS_COMP_LEVEL:-6}"
-ROOTFS_IMAGE="n3xos-rootfs:${N3XOS_VERSION}"
+ROOTFS_IMAGE="n3xos-rootfs:${N3XOS_VERSION}${FLAVOR_SUFFIX}"
 BUILDER_IMAGE="n3xos-iso-builder:latest"
 
 # Pick a python3 binary that has Pillow and numpy installed
@@ -33,11 +59,12 @@ if [[ -z "${UBUNTU_MIRROR:-}" ]]; then
 fi
 echo "==> Using Ubuntu APT mirror: ${UBUNTU_MIRROR}"
 
-echo "==> Step 2: Building N3xOS rootfs Docker image (${ROOTFS_IMAGE})..."
+echo "==> Step 2: Building N3xOS rootfs Docker image (${ROOTFS_IMAGE}, flavor=${N3XOS_FLAVOR})..."
 DOCKER_BUILDKIT=1 docker build \
     -f "${ROOT_DIR}/docker/Dockerfile.rootfs" \
     --build-arg "UBUNTU_MIRROR=${UBUNTU_MIRROR}" \
     --build-arg "N3XOS_VERSION=${N3XOS_VERSION}" \
+    --build-arg "N3XOS_FLAVOR=${N3XOS_FLAVOR}" \
     -t "${ROOTFS_IMAGE}" \
     "${ROOT_DIR}"
 
@@ -58,6 +85,7 @@ echo "==> Step 4: Exporting rootfs and assembling bootable ISO..."
 docker create --name "${CONTAINER_NAME}" "${ROOTFS_IMAGE}" /bin/true >/dev/null
 docker export "${CONTAINER_NAME}" | docker run --rm -i \
     -e "N3XOS_VERSION=${N3XOS_VERSION}" \
+    -e "N3XOS_FLAVOR=${N3XOS_FLAVOR}" \
     -e "SQUASHFS_COMP_LEVEL=${SQUASHFS_COMP_LEVEL}" \
     -e "HOST_UID=$(id -u)" \
     -e "HOST_GID=$(id -g)" \
