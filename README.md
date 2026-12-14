@@ -71,6 +71,8 @@ SQUASHFS_COMP_LEVEL=3 ./scripts/build-iso.sh
 
 Output ISO and SHA256 checksum are written to `dist/n3xos-1.0-amd64.iso` and `dist/n3xos-1.0-amd64.iso.sha256`.
 
+Builds track the current Ubuntu 26.04 package archive at build time and are not bit-for-bit reproducible; two builds on different days may contain different package versions.
+
 ### Run Automated Tests
 
 ```bash

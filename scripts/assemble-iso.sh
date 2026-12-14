@@ -97,7 +97,7 @@ echo "[4/6] Writing disk metadata and GRUB2 boot config..."
 printf 'N3xOS %s "%s" - Release amd64 (%s)\n' \
     "${N3XOS_VERSION}" "${N3XOS_CODENAME}" "$(date -u +%Y%m%d)" > "${ISO}/.disk/info"
 touch "${ISO}/.disk/base_installable"
-printf 'https://github.com/n3xos/n3xos\n' > "${ISO}/.disk/release_notes_url"
+printf 'https://github.com/jsocarras975-hub/N3xOSDesk\n' > "${ISO}/.disk/release_notes_url"
 
 cat > "${ISO}/README.diskdefines" <<EOF
 #define DISKNAME  N3xOS ${N3XOS_VERSION} (${N3XOS_CODENAME})

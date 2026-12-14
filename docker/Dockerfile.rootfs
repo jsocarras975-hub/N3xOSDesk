@@ -17,6 +17,8 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/excludes.dpkg-tmp \
     && apt-get install -y --no-install-recommends ca-certificates curl gpg \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc \
+    && MOZILLA_FPR="$(gpg --batch --with-colons --show-keys /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null | grep '^fpr:' | head -n 1 | cut -d: -f10)" \
+    && if [ "${MOZILLA_FPR}" != "35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3" ]; then echo "ERROR: Mozilla repo signing key fingerprint mismatch: got '${MOZILLA_FPR}'" >&2; exit 1; fi \
     && chmod 0644 /etc/apt/keyrings/packages.mozilla.org.asc \
     && printf 'Types: deb\nURIs: https://packages.mozilla.org/apt\nSuites: mozilla\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/packages.mozilla.org.asc\n' > /etc/apt/sources.list.d/mozilla.sources
 
@@ -172,7 +174,7 @@ RUN apt-get install -y \
     mesa-vulkan-drivers \
     mesa-vulkan-drivers:i386 \
     vulkan-tools \
-    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 FROM layer-apps AS rootfs
 
