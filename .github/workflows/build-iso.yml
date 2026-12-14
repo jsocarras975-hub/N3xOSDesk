@@ -10,6 +10,9 @@ on:
 jobs:
   validate-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,7 +26,7 @@ jobs:
         run: |
           pip install pillow numpy
           sudo apt-get update
-          sudo apt-get install -y xorriso
+          sudo apt-get install -y xorriso qemu-system-x86 ovmf
 
       - name: Generate N3xOS Horizon branding assets
         run: python3 scripts/generate-assets.py
@@ -45,6 +48,24 @@ jobs:
         run: |
           xorriso -indev dist/n3xos-1.0-amd64.iso -report_el_torito plain -report_system_area plain
           sha256sum -c dist/n3xos-1.0-amd64.iso.sha256
+
+      # An ISO that builds but does not boot is not a release. Both firmware
+      # paths must reach casper + systemd in QEMU before this job passes.
+      - name: Boot-test ISO in QEMU (UEFI)
+        run: ./scripts/test-iso-qemu.sh --mode uefi --timeout 600 --ram 4096
+
+      - name: Boot-test ISO in QEMU (Legacy BIOS)
+        run: ./scripts/test-iso-qemu.sh --mode bios --timeout 600 --ram 4096
+
+      - name: Upload QEMU boot logs & screendumps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: n3xos-qemu-boot-evidence
+          path: |
+            build/qemu-uefi/
+            build/qemu-bios/
+          if-no-files-found: ignore
 
       - name: Upload ISO checksum & manifest artifact
         uses: actions/upload-artifact@v4

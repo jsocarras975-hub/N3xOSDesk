@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ISO_PATH="${ROOT_DIR}/dist/n3xos-1.0-amd64.iso"
 MODE="uefi"
 TIMEOUT_SEC=240
-RAM_MB=2048
+RAM_MB=4096
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -163,7 +163,7 @@ while true; do
         fi
     fi
 
-    if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
+    if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
         sleep 5
         send_mon "screendump ${BOOT_PPM}"
         break
@@ -191,10 +191,10 @@ if [[ -f "${SERIAL_LOG}" ]]; then
     tail -n 30 "${SERIAL_LOG}" || true
 fi
 
-if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
+if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
     echo "==> PASS: N3xOS ISO booted cleanly in QEMU (${MODE})!"
     exit 0
 else
-    echo "==> FAIL: Boot did not reach expected systemd stage within ${TIMEOUT_SEC}s" >&2
+    echo "==> FAIL: Boot did not reach casper + systemd within ${TIMEOUT_SEC}s" >&2
     exit 1
 fi

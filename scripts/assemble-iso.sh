@@ -45,6 +45,46 @@ fi
 
 du -sx --block-size=1 "${ROOTFS}" | cut -f1 > "${ISO}/casper/filesystem.size"
 
+# Secure Boot chain: Microsoft-signed shim -> Canonical-signed GRUB.
+# These come from the rootfs packages shim-signed / grub-efi-amd64-signed,
+# so their versions always match the installed system. Fail the build
+# rather than silently shipping an unsigned bootloader that Secure Boot
+# machines (most Windows PCs) would refuse to start.
+SHIM_SRC=""
+for cand in \
+    "${ROOTFS}/usr/lib/shim/shimx64.efi.signed.latest" \
+    "${ROOTFS}/usr/lib/shim/shimx64.efi.signed"; do
+    if [[ -f "${cand}" ]]; then SHIM_SRC="${cand}"; break; fi
+done
+GRUB_SIGNED_SRC=""
+for cand in \
+    "${ROOTFS}/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" \
+    "${ROOTFS}/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"; do
+    if [[ -f "${cand}" ]]; then GRUB_SIGNED_SRC="${cand}"; break; fi
+done
+MM_SRC=""
+for cand in \
+    "${ROOTFS}/usr/lib/shim/mmx64.efi" \
+    "${ROOTFS}/usr/lib/shim/mmx64.efi.signed"; do
+    if [[ -f "${cand}" ]]; then MM_SRC="${cand}"; break; fi
+done
+if [[ -z "${SHIM_SRC}" || -z "${GRUB_SIGNED_SRC}" ]]; then
+    echo "ERROR: Signed shim/GRUB not found in rootfs (shim='${SHIM_SRC}' grub='${GRUB_SIGNED_SRC}')." >&2
+    echo "       Refusing to build an ISO that cannot boot with Secure Boot enabled." >&2
+    exit 1
+fi
+cp "${SHIM_SRC}" "${ISO}/EFI/BOOT/BOOTX64.EFI"
+cp "${GRUB_SIGNED_SRC}" "${ISO}/EFI/BOOT/grubx64.efi"
+if [[ -n "${MM_SRC}" ]]; then
+    cp "${MM_SRC}" "${ISO}/EFI/BOOT/mmx64.efi"
+fi
+# GRUB modules for the signed GRUB prefix (/boot/grub on the ISO filesystem)
+mkdir -p "${ISO}/boot/grub/x86_64-efi"
+if [[ -d "${ROOTFS}/usr/lib/grub/x86_64-efi" ]]; then
+    cp "${ROOTFS}"/usr/lib/grub/x86_64-efi/*.mod "${ISO}/boot/grub/x86_64-efi/" 2>/dev/null || true
+    cp "${ROOTFS}"/usr/lib/grub/x86_64-efi/*.lst "${ISO}/boot/grub/x86_64-efi/" 2>/dev/null || true
+fi
+
 echo "[3/6] Compressing rootfs to SquashFS (zstd level ${SQUASHFS_COMP_LEVEL})..."
 mksquashfs "${ROOTFS}" "${ISO}/casper/filesystem.squashfs" \
     -comp zstd -Xcompression-level "${SQUASHFS_COMP_LEVEL}" \
@@ -93,16 +133,22 @@ grub-mkimage \
     all_video gfxterm gfxmenu png font serial terminal part_msdos part_gpt fat ext2
 cat /usr/lib/grub/i386-pc/cdboot.img "${BIOS_CORE}" > "${ISO}/boot/grub/bios.img"
 
-grub-mkstandalone \
-    -O x86_64-efi \
-    -o "${ISO}/EFI/BOOT/BOOTX64.EFI" \
-    --modules="part_gpt part_msdos fat iso9660 ext2 normal boot linux configfile search search_fs_file search_label all_video gfxterm gfxmenu png font serial terminal efi_gop efifwsetup" \
-    "boot/grub/grub.cfg=${WORK}/grub-embed.cfg"
+# UEFI: BOOTX64.EFI is the signed shim copied from the rootfs above; it
+# chain-loads grubx64.efi (signed GRUB) from the same directory. The stub
+# grub.cfg points GRUB at the real menu on the ISO filesystem, which is
+# how Ubuntu's own live images boot under Secure Boot.
+cp "${WORK}/grub-embed.cfg" "${ISO}/EFI/BOOT/grub.cfg"
 
 dd if=/dev/zero of="${ISO}/boot/grub/efi.img" bs=1M count=16 status=none
 mkfs.vfat -F 16 -n "N3XOS_EFI" "${ISO}/boot/grub/efi.img" >/dev/null
-mmd -i "${ISO}/boot/grub/efi.img" ::/EFI ::/EFI/BOOT
+mmd -i "${ISO}/boot/grub/efi.img" ::/EFI ::/EFI/BOOT ::/boot ::/boot/grub
 mcopy -i "${ISO}/boot/grub/efi.img" "${ISO}/EFI/BOOT/BOOTX64.EFI" ::/EFI/BOOT/BOOTX64.EFI
+mcopy -i "${ISO}/boot/grub/efi.img" "${ISO}/EFI/BOOT/grubx64.efi" ::/EFI/BOOT/grubx64.efi
+if [[ -f "${ISO}/EFI/BOOT/mmx64.efi" ]]; then
+    mcopy -i "${ISO}/boot/grub/efi.img" "${ISO}/EFI/BOOT/mmx64.efi" ::/EFI/BOOT/mmx64.efi
+fi
+mcopy -i "${ISO}/boot/grub/efi.img" "${WORK}/grub-embed.cfg" ::/EFI/BOOT/grub.cfg
+mcopy -i "${ISO}/boot/grub/efi.img" "${WORK}/grub-embed.cfg" ::/boot/grub/grub.cfg
 
 echo "[6/6] Assembling hybrid bootable ISO at ${ISO_OUT}..."
 xorriso -as mkisofs \

@@ -19,7 +19,8 @@
 - **Calamares Graphical Installer:**
   - Branded N3xOS installer with guided disk partitioning, LUKS disk encryption support, `os-prober` Windows dual-boot detection, and automatic live-session cleanup.
 - **Hybrid BIOS + UEFI Bootable ISO:**
-  - Reproducible Docker-based build pipeline requiring zero root mounts or `live-build` fragility.
+  - UEFI boots through the Microsoft-signed shim and Canonical-signed GRUB, so Secure Boot can stay enabled.
+  - Docker-based build pipeline requiring zero root mounts or `live-build` fragility. CI boot-tests every ISO in QEMU (UEFI + Legacy BIOS) before passing.
 
 ## Repository Layout
 
