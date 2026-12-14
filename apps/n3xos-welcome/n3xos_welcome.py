@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QProcess, Qt
+from PyQt6.QtCore import QObject, QProcess, Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QIcon, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
@@ -276,8 +276,33 @@ def get_firewall_summary() -> str:
     return "UFW Firewall can be configured graphically in System Settings."
 
 
-def build_stylesheet() -> str:
-    return """
+def detect_dark_scheme() -> bool:
+    for candidate in (
+        Path.home() / ".config" / "kdeglobals",
+        Path("/etc/xdg/kdeglobals"),
+    ):
+        try:
+            for line in candidate.read_text(encoding="utf-8", errors="replace").splitlines():
+                if line.startswith("ColorScheme="):
+                    return "dark" in line.split("=", 1)[1].strip().lower()
+        except OSError:
+            continue
+    return False
+
+
+class FlatpakStatusWorker(QObject):
+    """Runs `flatpak list` off the UI thread; result arrives via signal."""
+
+    finished = pyqtSignal(object)
+
+    def run(self) -> None:
+        self.finished.emit(get_installed_flatpaks())
+
+
+def build_stylesheet(dark: bool | None = None) -> str:
+    if dark is None:
+        dark = detect_dark_scheme()
+    sheet = """
     QMainWindow {
         background-color: #F3F6FA;
     }
@@ -386,13 +411,30 @@ def build_stylesheet() -> str:
         font-size: 12px;
     }
     """
+    if not dark:
+        return sheet
+    # Dark variant: override the light surfaces/text, keep sidebar/accents.
+    return sheet + """
+    QMainWindow { background-color: #0B1220; }
+    QFrame#Card { background-color: #16213A; border-color: #334155; }
+    QFrame#InstallCard { background-color: #172554; border-color: #1D4ED8; }
+    QLabel#PageTitle, QLabel#CardTitle { color: #F1F5F9; }
+    QLabel#PageLead, QLabel#CardBody { color: #CBD5E1; }
+    QPushButton#SecondaryBtn {
+        background-color: #1E293B; color: #F1F5F9; border-color: #475569;
+    }
+    QPushButton#SecondaryBtn:hover { background-color: #334155; }
+    QWidget#FooterBar { background-color: #16213A; border-top-color: #334155; }
+    QCheckBox { color: #E2E8F0; }
+    QTableWidget { background-color: #16213A; color: #E2E8F0; }
+    """
 
 
 class N3xOSWelcomeWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(APP_TITLE)
-        self.setMinimumSize(980, 640)
+        self.setMinimumSize(860, 560)
         self.resize(1060, 700)
 
         logo_path = find_logo_path()
@@ -404,9 +446,13 @@ class N3xOSWelcomeWindow(QMainWindow):
         self.flatpak_proc: QProcess | None = None
         self.active_install_id: str | None = None
         self.app_buttons: dict[str, QPushButton] = {}
+        self.installed_flatpaks: set[str] = set()
+        self._flatpak_thread: QThread | None = None
+        self._flatpak_worker: FlatpakStatusWorker | None = None
 
         self.setStyleSheet(build_stylesheet())
         self._build_ui(logo_path)
+        self._refresh_flatpak_buttons()
 
     def _build_ui(self, logo_path: Path | None) -> None:
         central = QWidget()
@@ -716,7 +762,7 @@ class N3xOSWelcomeWindow(QMainWindow):
 
         grid = QGridLayout()
         grid.setSpacing(12)
-        installed = get_installed_flatpaks()
+        installed = self.installed_flatpaks
         self.app_buttons.clear()
 
         for idx, app in enumerate(CURATED_APPS):
@@ -895,12 +941,50 @@ class N3xOSWelcomeWindow(QMainWindow):
                 f"{label} ({cmd[0]}) is not available in this environment.",
             )
             return
-        started = QProcess.startDetached(exe, cmd[1:])
+        args = list(cmd[1:])
+        if cmd[0] == "pkexec":
+            # pkexec strips the environment; pass the display variables the
+            # GUI needs (and only those) through `env` so Calamares and
+            # Timeshift can open on Wayland/X11.
+            assignments = [
+                f"{name}={os.environ[name]}"
+                for name in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY")
+                if os.environ.get(name)
+            ]
+            if assignments:
+                args = ["env", *assignments, *args]
+        started = QProcess.startDetached(exe, args)
         if not started:
             QMessageBox.warning(self, APP_TITLE, f"Failed to launch {label}.")
 
     def _refresh_flatpak_buttons(self) -> None:
-        installed = get_installed_flatpaks()
+        # Never block the UI on `flatpak list`; refresh in a worker thread
+        # and update the buttons when the result signal arrives.
+        if self._flatpak_thread is not None and self._flatpak_thread.isRunning():
+            return
+        thread = QThread(self)
+        worker = FlatpakStatusWorker()
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.finished.connect(self._on_flatpak_status)
+        worker.finished.connect(thread.quit)
+        thread.finished.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+        thread.finished.connect(self._clear_flatpak_thread)
+        self._flatpak_thread = thread
+        self._flatpak_worker = worker
+        thread.start()
+
+    def _clear_flatpak_thread(self) -> None:
+        self._flatpak_thread = None
+        self._flatpak_worker = None
+
+    def _on_flatpak_status(self, installed: object) -> None:
+        self.installed_flatpaks = set(installed) if isinstance(installed, (set, list, tuple)) else set()
+        self._apply_flatpak_buttons()
+
+    def _apply_flatpak_buttons(self) -> None:
+        installed = self.installed_flatpaks
         for app_id, btn in self.app_buttons.items():
             if app_id in installed:
                 btn.setText("Launch")
@@ -912,8 +996,7 @@ class N3xOSWelcomeWindow(QMainWindow):
             btn.style().polish(btn)
 
     def _on_app_button(self, app_id: str, app_name: str) -> None:
-        installed = get_installed_flatpaks()
-        if app_id in installed:
+        if app_id in self.installed_flatpaks:
             self._launch_detached(["flatpak", "run", app_id], app_name)
             return
 
@@ -938,7 +1021,7 @@ class N3xOSWelcomeWindow(QMainWindow):
         proc.readyReadStandardOutput.connect(self._on_flatpak_output)
         proc.finished.connect(self._on_flatpak_finished)
         self.flatpak_proc = proc
-        proc.start(flatpak_bin, ["install", "-y", "--noninteractive", "flathub", app_id])
+        proc.start(flatpak_bin, ["install", "--system", "-y", "--noninteractive", "flathub", app_id])
 
     def _on_flatpak_output(self) -> None:
         if not self.flatpak_proc:
@@ -954,9 +1037,19 @@ class N3xOSWelcomeWindow(QMainWindow):
             self.app_buttons[app_id].setEnabled(True)
         if exit_code == 0:
             self.app_log.appendPlainText("==> Installation finished successfully.")
+            if app_id:
+                self.installed_flatpaks.add(app_id)
+                self._apply_flatpak_buttons()
         else:
             self.app_log.appendPlainText(f"==> Installation exited with code {exit_code} (check internet connection or Discover).")
         self._refresh_flatpak_buttons()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        thread = self._flatpak_thread
+        if thread is not None and thread.isRunning():
+            thread.quit()
+            thread.wait(6000)
+        super().closeEvent(event)
 
 
 def main(argv: list[str] | None = None) -> int:

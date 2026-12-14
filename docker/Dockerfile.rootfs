@@ -20,7 +20,8 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/excludes.dpkg-tmp \
     && MOZILLA_FPR="$(gpg --batch --with-colons --show-keys /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null | grep '^fpr:' | head -n 1 | cut -d: -f10)" \
     && if [ "${MOZILLA_FPR}" != "35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3" ]; then echo "ERROR: Mozilla repo signing key fingerprint mismatch: got '${MOZILLA_FPR}'" >&2; exit 1; fi \
     && chmod 0644 /etc/apt/keyrings/packages.mozilla.org.asc \
-    && printf 'Types: deb\nURIs: https://packages.mozilla.org/apt\nSuites: mozilla\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/packages.mozilla.org.asc\n' > /etc/apt/sources.list.d/mozilla.sources
+    && printf 'Types: deb\nURIs: https://packages.mozilla.org/apt\nSuites: mozilla\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/packages.mozilla.org.asc\n' > /etc/apt/sources.list.d/mozilla.sources \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY config/apt/no-snap.pref /etc/apt/preferences.d/no-snap.pref
 COPY config/apt/mozilla.pref /etc/apt/preferences.d/mozilla.pref
@@ -67,12 +68,16 @@ RUN apt-get update && apt-get install -y \
     plymouth \
     plymouth-label \
     plymouth-themes \
-    firmware-sof-signed
+    firmware-sof-signed \
+    linux-firmware \
+    intel-microcode \
+    amd64-microcode \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 FROM layer-core AS layer-desktop
 
 # 3. Layer 2: KDE Plasma 6 desktop, SDDM, Flatpak/Discover, Audio/BT/Print, Calamares, PyQt6
-RUN apt-get install -y \
+RUN apt-get update && apt-get install -y \
     plasma-desktop \
     plasma-workspace \
     plasma-session-wayland \
@@ -145,12 +150,17 @@ RUN apt-get install -y \
     python3-pyqt6.qtsvg \
     qt6-wayland \
     libqt6svg6 \
-    flatpak
+    flatpak \
+    system-config-printer \
+    sane-utils \
+    language-pack-es \
+    language-pack-kde-es \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 FROM layer-desktop AS layer-apps
 
 # 4. Layer 3: Native Firefox (.deb), LibreOffice, VLC, Media Codecs, Timeshift, Windows App & Gaming stack
-RUN apt-get install -y \
+RUN apt-get update && apt-get install -y \
     firefox \
     libreoffice \
     libreoffice-kf6 \
@@ -174,7 +184,8 @@ RUN apt-get install -y \
     mesa-vulkan-drivers \
     mesa-vulkan-drivers:i386 \
     vulkan-tools \
-    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 FROM layer-apps AS rootfs
 
@@ -262,7 +273,8 @@ RUN set -eux; \
     \
     # Locale, initramfs with casper + plymouth, systemd targets
     sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen; \
-    locale-gen en_US.UTF-8; \
+    sed -i 's/^# *es_ES.UTF-8/es_ES.UTF-8/' /etc/locale.gen; \
+    locale-gen en_US.UTF-8 es_ES.UTF-8; \
     update-locale LANG=en_US.UTF-8; \
     echo "RESUME=none" > /etc/initramfs-tools/conf.d/resume; \
     KVER="$(ls -1 /lib/modules | head -n1)"; \

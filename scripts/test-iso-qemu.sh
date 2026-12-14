@@ -121,9 +121,16 @@ done
 
 echo "==> Waiting for GRUB menu (${MODE})..."
 FOUND_GRUB=0
+AUTO_BOOTED=0
 for _ in $(seq 1 90); do
     if [[ -f "${SERIAL_LOG}" ]] && grep -q "Try or Install N3xOS" "${SERIAL_LOG}" 2>/dev/null; then
         FOUND_GRUB=1
+        break
+    fi
+    # GRUB no longer mirrors its menu to serial; if the kernel is already
+    # logging, the menu timed out and auto-booted the default entry.
+    if [[ -f "${SERIAL_LOG}" ]] && grep -qE "Linux version [0-9]+\." "${SERIAL_LOG}" 2>/dev/null; then
+        AUTO_BOOTED=1
         break
     fi
     sleep 0.5
@@ -137,6 +144,9 @@ if [[ "${FOUND_GRUB}" -eq 1 ]]; then
     send_mon "sendkey down"
     sleep 0.25
     send_mon "sendkey ret"
+elif [[ "${AUTO_BOOTED}" -eq 1 ]]; then
+    echo "==> Kernel already booting (GRUB menu auto-booted); capturing screenshot..."
+    send_mon "screendump ${GRUB_PPM}"
 else
     echo "==> WARNING: GRUB menu text not seen on serial within 45s; capturing screenshot anyway..."
     send_mon "screendump ${GRUB_PPM}"
@@ -164,8 +174,11 @@ while true; do
     fi
 
     if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
-        sleep 5
+        # Give the display manager / Plymouth time to put a real frame on
+        # screen so the screendump check below means something.
+        sleep 15
         send_mon "screendump ${BOOT_PPM}"
+        sleep 1
         break
     fi
     if [[ "${ELAPSED}" -ge "${TIMEOUT_SEC}" ]]; then
@@ -178,10 +191,56 @@ while true; do
     sleep 2
 done
 
+# The serial log reaches systemd-init before any graphical marker is
+# reliable, so prove a real frame was rendered: boot.ppm must exist, be
+# non-trivial in size, and not be a single solid color.
+FOUND_FRAME=0
+if python3 - "${BOOT_PPM}" <<'PYEOF'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+try:
+    data = path.read_bytes()
+except OSError:
+    sys.exit(1)
+if len(data) < 10240:
+    sys.exit(1)
+# Parse a binary PPM (P6) header: magic, width, height, maxval.
+tokens = []
+idx = 0
+while len(tokens) < 4:
+    while idx < len(data) and data[idx:idx + 1].isspace():
+        idx += 1
+    if data[idx:idx + 1] == b"#":
+        while idx < len(data) and data[idx:idx + 1] not in b"\r\n":
+            idx += 1
+        continue
+    start = idx
+    while idx < len(data) and not data[idx:idx + 1].isspace():
+        idx += 1
+    tokens.append(data[start:idx])
+idx += 1  # single whitespace after maxval
+if tokens[0] != b"P6":
+    sys.exit(1)
+pixels = data[idx:]
+colors = set()
+step = max(3, (len(pixels) // 3 // 4096) * 3)
+for off in range(0, len(pixels) - 2, step):
+    colors.add(pixels[off:off + 3])
+    if len(colors) > 8:
+        break
+sys.exit(0 if len(colors) > 8 else 1)
+PYEOF
+then
+    FOUND_FRAME=1
+fi
+
 echo "==> QEMU ${MODE} Boot Summary:"
 echo "    Linux kernel detected : ${FOUND_LINUX}"
 echo "    Casper/SquashFS stage : ${FOUND_CASPER}"
 echo "    Systemd init reached  : ${FOUND_SYSTEMD}"
+echo "    Rendered boot frame   : ${FOUND_FRAME}"
 echo "    Serial log            : ${SERIAL_LOG}"
 [[ -f "${GRUB_PPM}" ]] && echo "    GRUB screendump       : ${GRUB_PPM}"
 [[ -f "${BOOT_PPM}" ]] && echo "    Boot screendump       : ${BOOT_PPM}"
@@ -191,10 +250,10 @@ if [[ -f "${SERIAL_LOG}" ]]; then
     tail -n 30 "${SERIAL_LOG}" || true
 fi
 
-if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
+if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 && "${FOUND_FRAME}" -eq 1 ]]; then
     echo "==> PASS: N3xOS ISO booted cleanly in QEMU (${MODE})!"
     exit 0
 else
-    echo "==> FAIL: Boot did not reach casper + systemd within ${TIMEOUT_SEC}s" >&2
+    echo "==> FAIL: Boot did not reach casper + systemd + rendered frame within ${TIMEOUT_SEC}s" >&2
     exit 1
 fi
