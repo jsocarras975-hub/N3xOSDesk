@@ -50,7 +50,8 @@ n3xos/
 │   ├── generate-assets.py  # Pillow/NumPy brand & wallpaper generator
 │   ├── build-iso.sh        # Top-level ISO build orchestrator
 │   ├── assemble-iso.sh     # Container-side SquashFS & hybrid ISO assembler
-│   └── test-iso-qemu.sh    # Automated UEFI/BIOS QEMU boot smoke tester
+│   ├── test-iso-qemu.sh    # Automated UEFI/BIOS QEMU boot smoke tester
+│   └── test-install-qemu.sh # Installed-system disk boot tester
 ├── Makefile
 └── .github/workflows/   # build-iso.yml (every push), build-lite.yml + test-install.yml (weekly/dispatch)
 ```
@@ -117,6 +118,9 @@ make test-qemu-uefi
 
 # Boot-test the ISO in QEMU (Legacy BIOS)
 make test-qemu-bios
+
+# Boot an installed-system disk image in QEMU (see docs/INSTALL-TEST.md)
+bash ./scripts/test-install-qemu.sh --iso dist/n3xos-1.0-amd64.iso
 ```
 
 ## Download & Install
@@ -128,6 +132,9 @@ together and verify against `SHA256SUMS` before writing it to a USB drive.
 - **[docs/USB-GUIDE.md](docs/USB-GUIDE.md)** — beginner guide: download the
   parts, join and checksum-verify the ISO, write it with Rufus, Ventoy, or
   balenaEtcher (Secure Boot stays on), boot the live desktop, and install.
+- **[docs/INSTALL-TEST.md](docs/INSTALL-TEST.md)** — automated installed-system
+  QEMU boot test (weekly/dispatch CI): what it proves and, honestly, what
+  it does not (Calamares itself is not driven).
 - **[docs/HARDWARE-TEST.md](docs/HARDWARE-TEST.md)** — real-hardware checklist
   (live boot, Wi-Fi, sound, Welcome, Calamares install, reboot, Windows
   dual-boot, drivers), written for the HP ProBook 640 G5 and Nimo N153.

@@ -1,0 +1,71 @@
+name: Installed-system boot test
+
+# Builds the full ISO, unpacks its rootfs onto a partitioned disk image
+# with the post-install state Calamares is configured to produce, and
+# boots that disk in QEMU/UEFI. This proves the installed boot chain;
+# it does NOT run Calamares (no supported unattended mode) — see
+# docs/INSTALL-TEST.md. Weekly + manual dispatch only, not every push:
+# it costs a full ISO build plus unpack/boot time.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Wednesdays 06:00 UTC
+    - cron: "0 6 * * 3"
+
+jobs:
+  test-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python and asset dependencies
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install asset generator, QEMU and install-test tools
+        run: |
+          pip install pillow numpy
+          sudo apt-get update
+          sudo apt-get install -y xorriso qemu-system-x86 ovmf squashfs-tools gdisk dosfstools
+
+      - name: Generate N3xOS Horizon branding assets
+        run: python3 scripts/generate-assets.py
+
+      - name: Syntax-check scripts and Python sources
+        run: |
+          bash -n scripts/build-iso.sh scripts/assemble-iso.sh scripts/test-iso-qemu.sh scripts/test-install-qemu.sh config/system/n3xos-firstboot.sh
+          python3 -m py_compile apps/n3xos-welcome/n3xos_welcome.py apps/n3xos-welcome/test_welcome.py config/plasma/scripts/n3xos-layout-switcher
+
+      - name: Build N3xOS ISO
+        env:
+          SQUASHFS_COMP_LEVEL: "6"
+        run: bash ./scripts/build-iso.sh
+
+      # The install test unpacks ~the whole rootfs again; reclaim the
+      # Docker images first so the runner disk has room for both.
+      - name: Free disk space before install test
+        run: |
+          df -h /
+          docker system prune -af --volumes || true
+          df -h /
+
+      - name: Boot installed-system disk image in QEMU (UEFI)
+        env:
+          N3XOS_INSTALL_TEST_DELETE_ISO: "1"
+        run: bash ./scripts/test-install-qemu.sh --iso dist/n3xos-1.0-amd64.iso --timeout 600 --ram 4096
+
+      - name: Upload install-test logs & screendump
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: n3xos-install-test-evidence
+          path: |
+            build/install-test/serial.log
+            build/install-test/installed-boot.ppm
+          if-no-files-found: ignore

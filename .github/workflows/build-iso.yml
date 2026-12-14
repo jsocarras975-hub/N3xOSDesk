@@ -33,7 +33,7 @@ jobs:
 
       - name: Syntax-check scripts and Python sources
         run: |
-          bash -n scripts/build-iso.sh scripts/assemble-iso.sh scripts/test-iso-qemu.sh config/system/n3xos-firstboot.sh
+          bash -n scripts/build-iso.sh scripts/assemble-iso.sh scripts/test-iso-qemu.sh scripts/test-install-qemu.sh config/system/n3xos-firstboot.sh
           python3 -m py_compile apps/n3xos-welcome/n3xos_welcome.py apps/n3xos-welcome/test_welcome.py config/plasma/scripts/n3xos-layout-switcher
 
       - name: Build N3xOS ISO
