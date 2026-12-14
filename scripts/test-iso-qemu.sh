@@ -113,6 +113,46 @@ s.close()
 ' "${MON_SOCK}" "$1" 2>/dev/null || true
 }
 
+check_frame() {
+    # boot.ppm must exist, be non-trivial in size, and not be one solid color.
+    python3 - "$1" <<'PYEOF'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+try:
+    data = path.read_bytes()
+except OSError:
+    sys.exit(1)
+if len(data) < 10240:
+    sys.exit(1)
+tokens = []
+idx = 0
+while len(tokens) < 4:
+    while idx < len(data) and data[idx:idx + 1].isspace():
+        idx += 1
+    if data[idx:idx + 1] == b"#":
+        while idx < len(data) and data[idx:idx + 1] not in b"\r\n":
+            idx += 1
+        continue
+    start = idx
+    while idx < len(data) and not data[idx:idx + 1].isspace():
+        idx += 1
+    tokens.append(data[start:idx])
+idx += 1
+if tokens[0] != b"P6":
+    sys.exit(1)
+pixels = data[idx:]
+colors = set()
+step = max(3, (len(pixels) // 3 // 4096) * 3)
+for off in range(0, len(pixels) - 2, step):
+    colors.add(pixels[off:off + 3])
+    if len(colors) > 8:
+        break
+sys.exit(0 if len(colors) > 8 else 1)
+PYEOF
+}
+
 # Wait for monitor socket
 for _ in $(seq 1 30); do
     [[ -S "${MON_SOCK}" ]] && break
@@ -122,7 +162,7 @@ done
 echo "==> Waiting for GRUB menu (${MODE})..."
 FOUND_GRUB=0
 AUTO_BOOTED=0
-for _ in $(seq 1 90); do
+for _ in $(seq 1 24); do
     if [[ -f "${SERIAL_LOG}" ]] && grep -q "Try or Install N3xOS" "${SERIAL_LOG}" 2>/dev/null; then
         FOUND_GRUB=1
         break
@@ -148,7 +188,7 @@ elif [[ "${AUTO_BOOTED}" -eq 1 ]]; then
     echo "==> Kernel already booting (GRUB menu auto-booted); capturing screenshot..."
     send_mon "screendump ${GRUB_PPM}"
 else
-    echo "==> WARNING: GRUB menu text not seen on serial within 45s; capturing screenshot anyway..."
+    echo "==> WARNING: GRUB menu text not seen on serial (expected; menu auto-boots); capturing screenshot anyway..."
     send_mon "screendump ${GRUB_PPM}"
 fi
 
@@ -181,11 +221,19 @@ while true; do
     # casper/live + systemd + a rendered frame are the pass markers;
     # FOUND_LINUX is reported for information only.
     if [[ "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
-        # Give the display manager / Plymouth time to put a real frame on
-        # screen so the screendump check below means something.
-        sleep 15
-        send_mon "screendump ${BOOT_PPM}"
-        sleep 1
+        # Serial markers arrive before the graphical frame under TCG, and
+        # timing varies run to run: keep screendumping until a real
+        # (non-solid) frame renders, up to ~2 extra minutes.
+        FOUND_FRAME=0
+        for _ in $(seq 1 12); do
+            sleep 10
+            send_mon "screendump ${BOOT_PPM}"
+            sleep 1
+            if check_frame "${BOOT_PPM}"; then
+                FOUND_FRAME=1
+                break
+            fi
+        done
         break
     fi
     if [[ "${ELAPSED}" -ge "${TIMEOUT_SEC}" ]]; then
@@ -198,50 +246,13 @@ while true; do
     sleep 2
 done
 
-# The serial log reaches systemd-init before any graphical marker is
-# reliable, so prove a real frame was rendered: boot.ppm must exist, be
-# non-trivial in size, and not be a single solid color.
-FOUND_FRAME=0
-if python3 - "${BOOT_PPM}" <<'PYEOF'
-import sys
-from pathlib import Path
-
-path = Path(sys.argv[1])
-try:
-    data = path.read_bytes()
-except OSError:
-    sys.exit(1)
-if len(data) < 10240:
-    sys.exit(1)
-# Parse a binary PPM (P6) header: magic, width, height, maxval.
-tokens = []
-idx = 0
-while len(tokens) < 4:
-    while idx < len(data) and data[idx:idx + 1].isspace():
-        idx += 1
-    if data[idx:idx + 1] == b"#":
-        while idx < len(data) and data[idx:idx + 1] not in b"\r\n":
-            idx += 1
-        continue
-    start = idx
-    while idx < len(data) and not data[idx:idx + 1].isspace():
-        idx += 1
-    tokens.append(data[start:idx])
-idx += 1  # single whitespace after maxval
-if tokens[0] != b"P6":
-    sys.exit(1)
-pixels = data[idx:]
-colors = set()
-step = max(3, (len(pixels) // 3 // 4096) * 3)
-for off in range(0, len(pixels) - 2, step):
-    colors.add(pixels[off:off + 3])
-    if len(colors) > 8:
-        break
-sys.exit(0 if len(colors) > 8 else 1)
-PYEOF
-then
+# Prove a real frame was rendered (see check_frame). FOUND_FRAME may
+# already be set by the retry loop above; re-check the final screendump
+# in case the timeout path captured one.
+if [[ "${FOUND_FRAME:-0}" -ne 1 ]] && check_frame "${BOOT_PPM}"; then
     FOUND_FRAME=1
 fi
+FOUND_FRAME="${FOUND_FRAME:-0}"
 
 echo "==> QEMU ${MODE} Boot Summary:"
 echo "    Linux kernel detected : ${FOUND_LINUX}"
