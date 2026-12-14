@@ -84,6 +84,12 @@ CURATED_APPS = [
         "summary": "Powerful image editing and retouching suite.",
     },
     {
+        "id": "net.davidotek.pupgui2",
+        "name": "ProtonUp-Qt",
+        "category": "Gaming",
+        "summary": "Install GE-Proton and other compatibility tools for Steam and Lutris.",
+    },
+    {
         "id": "com.visualstudio.code",
         "name": "Visual Studio Code",
         "category": "Development",
@@ -124,6 +130,294 @@ SHORTCUTS = [
 ]
 
 
+# --- Spanish (ES) translations -------------------------------------------
+# Keys are the exact English strings used in the UI; translate_text()
+# falls back to English for anything not listed (e.g. dynamic status
+# lines and the formatted System Overview body).
+STRINGS_ES = {
+    # Nav / sidebar / footer
+    "Welcome": "Bienvenida",
+    "Look & Feel": "Apariencia",
+    "App Center": "Centro de aplicaciones",
+    "Drivers & Gaming": "Controladores y juegos",
+    "Backups & Safety": "Copias y seguridad",
+    "Move from Windows": "Mover desde Windows",
+    "Windows Guide": "Guía de Windows",
+    "Ubuntu 26.04 LTS Base\nSupported until 2031": "Base Ubuntu 26.04 LTS\nCon soporte hasta 2031",
+    "Show N3xOS Welcome on startup": "Mostrar la bienvenida de N3xOS al iniciar",
+    "Close": "Cerrar",
+    "Language / Idioma": "Language / Idioma",
+    # Welcome page
+    "Welcome to N3xOS 1.0 (Horizon)": "Bienvenido a N3xOS 1.0 (Horizon)",
+    "Familiar like Windows. Fast, private, and reliable like Ubuntu LTS — with zero terminal required.": "Familiar como Windows. Rápido, privado y confiable como Ubuntu LTS, sin necesidad de usar la terminal.",
+    "Your New PC Experience Is Ready": "Tu nueva experiencia en PC está lista",
+    "Centered taskbar, double-click folders, Aero Snap tiling, Discover App Store, and Windows app & gaming compatibility are configured out of the box.": "Barra de tareas centrada, carpetas con doble clic, ajuste de ventanas Aero Snap, tienda Discover y compatibilidad con aplicaciones y juegos de Windows, todo listo desde el inicio.",
+    "Running in Live Try-Out Mode": "Ejecutando en modo de prueba en vivo",
+    "Ready to keep N3xOS? Install it permanently or dual-boot alongside Windows.": "¿Listo para quedarte con N3xOS? Instálalo de forma permanente o junto a Windows con arranque dual.",
+    "Install N3xOS Now": "Instalar N3xOS ahora",
+    "Customize Desktop": "Personalizar el escritorio",
+    "Switch between Windows 11 centered or Windows 10 classic taskbar and Light/Dark themes.": "Cambia entre la barra de tareas centrada de Windows 11 o la clásica de Windows 10, y entre temas claro y oscuro.",
+    "Open Look & Feel": "Abrir Apariencia",
+    "Install Popular Apps": "Instalar aplicaciones populares",
+    "Add ONLYOFFICE, Bottles, Discord, Brave, Spotify, or VS Code in one click.": "Agrega ONLYOFFICE, Bottles, Discord, Brave, Spotify o VS Code con un clic.",
+    "Open App Center": "Abrir el Centro de aplicaciones",
+    "Windows Shortcuts & Tips": "Atajos y consejos de Windows",
+    "See familiar keyboard shortcuts and where your favorite Windows tools live.": "Mira los atajos de teclado familiares y dónde están tus herramientas favoritas de Windows.",
+    "View Windows Guide": "Ver la Guía de Windows",
+    "System Overview": "Resumen del sistema",
+    # Look & Feel page
+    "Personalize your taskbar, light/dark mode, accent color, and file-opening behavior live.": "Personaliza tu barra de tareas, modo claro/oscuro, color de acento y cómo se abren los archivos, en vivo.",
+    "Ready — choose any option below to apply it immediately.": "Listo: elige cualquier opción abajo para aplicarla de inmediato.",
+    "Taskbar Alignment": "Alineación de la barra de tareas",
+    "Choose modern centered icons (Windows 11) or left-aligned Start button (Windows 10).": "Elige iconos centrados modernos (Windows 11) o el botón Inicio a la izquierda (Windows 10).",
+    "Windows 11 Centered": "Windows 11 centrado",
+    "Windows 10 Classic Left": "Windows 10 clásico a la izquierda",
+    "Theme & Wallpaper Mode": "Tema y fondo de pantalla",
+    "N3xOS Horizon wallpaper automatically adapts between bright glass and midnight dark.": "El fondo Horizon de N3xOS se adapta automáticamente entre cristal brillante y oscuro medianoche.",
+    "Light Mode (Horizon Glass)": "Modo claro (Horizon Glass)",
+    "Dark Mode (Midnight Slate)": "Modo oscuro (Midnight Slate)",
+    "Accent Color": "Color de acento",
+    "Highlight active buttons, borders, and selections with your preferred color.": "Resalta botones activos, bordes y selecciones con tu color favorito.",
+    "Fluent Blue": "Azul Fluent",
+    "Horizon Cyan": "Cian Horizon",
+    "Indigo": "Índigo",
+    "Emerald": "Esmeralda",
+    "Rose": "Rosa",
+    "File Explorer Click Behavior": "Comportamiento de clic del explorador",
+    "By default N3xOS uses double-click to open files and folders, just like Windows.": "Por defecto, N3xOS usa doble clic para abrir archivos y carpetas, igual que Windows.",
+    "Double-click (Windows Default)": "Doble clic (predeterminado de Windows)",
+    "Single-click": "Un solo clic",
+    "Accessibility": "Accesibilidad",
+    "Make text larger, magnify part of the screen, or have the screen read aloud.": "Haz el texto más grande, amplía parte de la pantalla o escucha la pantalla en voz alta.",
+    "Text Size": "Tamaño del texto",
+    "Normal": "Normal",
+    "Large": "Grande",
+    "Extra Large": "Extra grande",
+    "Open Magnifier (KMag)": "Abrir la lupa (KMag)",
+    "Start Screen Reader (Orca)": "Iniciar el lector de pantalla (Orca)",
+    "Text size applies to KDE apps; some apps need a restart or a new login to pick it up.": "El tamaño del texto se aplica a las aplicaciones KDE; algunas necesitan reiniciarse o una nueva sesión para tomarlo.",
+    # App Center page
+    "App Center (Flathub & Discover)": "Centro de aplicaciones (Flathub y Discover)",
+    "Install popular desktop apps cleanly via Flathub with zero Snap containers and zero terminal commands.": "Instala aplicaciones populares de forma limpia vía Flathub, sin contenedores Snap y sin comandos de terminal.",
+    "Open Full Discover App Store": "Abrir la tienda Discover completa",
+    "Refresh Installed Status": "Actualizar estado de instalación",
+    "Installer progress will appear here when installing an app...": "El progreso de instalación aparecerá aquí al instalar una aplicación...",
+    "Launch": "Abrir",
+    "Install via Flathub": "Instalar vía Flathub",
+    "Installing...": "Instalando...",
+    "Windows Apps": "Aplicaciones de Windows",
+    "Productivity": "Productividad",
+    "Internet": "Internet",
+    "Communication": "Comunicación",
+    "Media": "Multimedia",
+    "Creation": "Creación",
+    "Development": "Desarrollo",
+    "Gaming": "Juegos",
+    "Easily run Windows .exe installers and games in isolated sandboxes.": "Ejecuta instaladores .exe y juegos de Windows en entornos aislados.",
+    "High-compatibility alternative to Microsoft Word, Excel, and PowerPoint.": "Alternativa de alta compatibilidad a Microsoft Word, Excel y PowerPoint.",
+    "Fast, privacy-focused Chromium web browser with built-in ad blocking.": "Navegador Chromium rápido y privado, con bloqueo de anuncios integrado.",
+    "Voice, video, and text chat for communities and gaming.": "Chat de voz, video y texto para comunidades y juegos.",
+    "Stream music and podcasts directly from your desktop.": "Escucha música y podcasts directamente desde tu escritorio.",
+    "Screen recording and live streaming studio.": "Estudio de grabación de pantalla y transmisión en vivo.",
+    "Powerful image editing and retouching suite.": "Potente suite de edición y retoque de imágenes.",
+    "Install GE-Proton and other compatibility tools for Steam and Lutris.": "Instala GE-Proton y otras herramientas de compatibilidad para Steam y Lutris.",
+    "Popular code editor with extensions and debugging support.": "Editor de código popular con extensiones y depuración.",
+    # Drivers & Gaming page
+    "Drivers, Windows Apps & Gaming": "Controladores, aplicaciones de Windows y juegos",
+    "Run Windows software, install proprietary NVIDIA/Wi-Fi drivers, and launch PC games smoothly.": "Ejecuta software de Windows, instala controladores propietarios NVIDIA/Wi-Fi y juega en PC sin problemas.",
+    "Detected Graphics Hardware": "Hardware gráfico detectado",
+    "Hardware & NVIDIA Drivers": "Controladores de hardware y NVIDIA",
+    "Check for proprietary GPU, Wi-Fi, and fingerprint drivers graphically.": "Busca controladores propietarios de GPU, Wi-Fi y huella digital de forma gráfica.",
+    "Open Additional Drivers": "Abrir controladores adicionales",
+    "Play thousands of PC and Steam Deck verified games with Proton.": "Juega miles de juegos de PC y verificados para Steam Deck con Proton.",
+    "Launch Steam": "Abrir Steam",
+    "Manage GOG, Epic Games, Humble, and classic Windows games.": "Administra GOG, Epic Games, Humble y juegos clásicos de Windows.",
+    "Launch Lutris": "Abrir Lutris",
+    "Wine Configuration": "Configuración de Wine",
+    "Configure Windows compatibility version, audio, and drives for .exe apps.": "Configura la versión de compatibilidad de Windows, audio y unidades para aplicaciones .exe.",
+    "Open Wine Settings": "Abrir ajustes de Wine",
+    "Bottles (Recommended for Windows .exe Installers)": "Bottles (recomendado para instaladores .exe de Windows)",
+    "Bottles creates clean Windows environments for apps like Notepad++, Rufus, or custom .exe utilities.": "Bottles crea entornos limpios de Windows para aplicaciones como Notepad++, Rufus o utilidades .exe personalizadas.",
+    "Install or Open Bottles in App Center": "Instalar o abrir Bottles en el Centro de aplicaciones",
+    "Pre-Configured Gaming Optimizations": "Optimizaciones de juego preconfiguradas",
+    "N3xOS pre-installs 32-bit/64-bit Vulkan Mesa drivers, Feral GameMode, PipeWire low-latency audio, MangoHud (Steam launch option: mangohud %command%), Gamescope (gamescope -f -- %command%), and Steam controller device rules (steam-devices). ProtonUp-Qt is in the App Center for GE-Proton.": "N3xOS preinstala controladores Vulkan Mesa de 32/64 bits, Feral GameMode, audio PipeWire de baja latencia, MangoHud (opción de inicio de Steam: mangohud %command%), Gamescope (gamescope -f -- %command%) y reglas de dispositivos de control de Steam (steam-devices). ProtonUp-Qt está en el Centro de aplicaciones para GE-Proton.",
+    # Backups & Safety page
+    "Backups, Updates & Security": "Copias de seguridad, actualizaciones y seguridad",
+    "Protect your system with Windows-Style System Restore points, automatic updates, and firewall protection.": "Protege tu sistema con puntos de restauración estilo Windows, actualizaciones automáticas y cortafuegos.",
+    "Timeshift System Restore": "Restauración del sistema Timeshift",
+    "Create snapshots before major changes so you can roll back your OS cleanly anytime. A weekly snapshot also runs automatically once Timeshift is set up.": "Crea instantáneas antes de cambios importantes para poder revertir tu sistema en cualquier momento. Una instantánea semanal también se ejecuta automáticamente cuando Timeshift está configurado.",
+    "Open Timeshift Backups": "Abrir copias de Timeshift",
+    "Automatic Security Updates": "Actualizaciones automáticas de seguridad",
+    "Install Ubuntu security updates automatically every day. Your PC never reboots on its own.": "Instala las actualizaciones de seguridad de Ubuntu automáticamente cada día. Tu PC nunca se reinicia solo.",
+    "Automatic security updates are ON.": "Las actualizaciones automáticas de seguridad están ACTIVADAS.",
+    "Automatic security updates are OFF.": "Las actualizaciones automáticas de seguridad están DESACTIVADAS.",
+    "Automatic security update status is unknown in this environment.": "El estado de las actualizaciones automáticas de seguridad es desconocido en este entorno.",
+    "Firewall Protection": "Protección con cortafuegos",
+    "UFW Firewall service is enabled (safe incoming-deny profile).": "El servicio de cortafuegos UFW está activado (perfil seguro que bloquea conexiones entrantes).",
+    "UFW Firewall can be configured graphically in System Settings.": "El cortafuegos UFW se puede configurar gráficamente en Ajustes del sistema.",
+    "Open Firewall Settings": "Abrir ajustes del cortafuegos",
+    "System & App Updates": "Actualizaciones del sistema y aplicaciones",
+    "Update Linux kernel security patches, drivers, and Flathub apps from one screen.": "Actualiza parches de seguridad del kernel, controladores y aplicaciones Flathub desde una sola pantalla.",
+    "Check for Updates": "Buscar actualizaciones",
+    # Move from Windows page
+    "Copy your files and browser bookmarks from a Windows drive. N3xOS only reads the Windows drive (read-only) — it never writes to or deletes anything on it, and existing files here are never overwritten.": "Copia tus archivos y marcadores del navegador desde un disco de Windows. N3xOS solo lee el disco de Windows (solo lectura): nunca escribe ni borra nada en él, y los archivos existentes aquí nunca se sobrescriben.",
+    "1. Find your Windows drive": "1. Encuentra tu disco de Windows",
+    "Detect NTFS (Windows) partitions, then mount one read-only when you are ready. Nothing is mounted automatically.": "Detecta particiones NTFS (Windows) y monta una en solo lectura cuando estés listo. Nada se monta automáticamente.",
+    "Detect Windows Partitions": "Detectar particiones de Windows",
+    "Mount Selected (Read-Only)": "Montar la seleccionada (solo lectura)",
+    "Use a Folder Instead...": "Usar una carpeta en su lugar...",
+    "2. Choose what to copy": "2. Elige qué copiar",
+    "Documents, Pictures, Desktop, Music and Videos go to the same folders in your home. Bookmarks are copied to Documents/N3xOS-Imported-Bookmarks for you to import — browser profiles are not touched.": "Documentos, Imágenes, Escritorio, Música y Videos van a las mismas carpetas de tu inicio. Los marcadores se copian a Documents/N3xOS-Imported-Bookmarks para que los importes; los perfiles del navegador no se tocan.",
+    "Documents": "Documentos",
+    "Pictures": "Imágenes",
+    "Desktop": "Escritorio",
+    "Music": "Música",
+    "Videos": "Videos",
+    "Browser bookmarks": "Marcadores del navegador",
+    "Copy My Files": "Copiar mis archivos",
+    "Cancel": "Cancelar",
+    "Migration progress will appear here...": "El progreso de la migración aparecerá aquí...",
+    "Your cloud files": "Tus archivos en la nube",
+    "Google Drive opens in Dolphin (add your Google account first in System Settings > Online Accounts; if Google refuses the sign-in, use Drive on the web). OneDrive has no official Linux app, so it opens on the web.": "Google Drive se abre en Dolphin (agrega primero tu cuenta de Google en Ajustes del sistema > Cuentas en línea; si Google rechaza el inicio de sesión, usa Drive en la web). OneDrive no tiene aplicación oficial para Linux, así que se abre en la web.",
+    "Google Drive in Dolphin": "Google Drive en Dolphin",
+    "Google Drive (web)": "Google Drive (web)",
+    "OneDrive (web)": "OneDrive (web)",
+    # Windows Guide page
+    "Coming from Windows? Quick Reference": "¿Vienes de Windows? Referencia rápida",
+    "Almost everything works the way you already expect. Here is a quick cheat sheet.": "Casi todo funciona como ya esperas. Aquí tienes una guía rápida.",
+    "Windows to N3xOS App Map": "Mapa de aplicaciones de Windows a N3xOS",
+    "Familiar programs and their built-in counterparts:": "Programas familiares y sus equivalentes integrados:",
+    "In Windows": "En Windows",
+    "In N3xOS": "En N3xOS",
+    "Notes": "Notas",
+    "File Explorer": "Explorador de archivos",
+    "Dolphin File Manager": "Administrador de archivos Dolphin",
+    "Double-click navigation, previews, tabs": "Navegación con doble clic, vistas previas, pestañas",
+    "Start Menu & Search": "Menú Inicio y búsqueda",
+    "N3xOS Start / KRunner": "Inicio de N3xOS / KRunner",
+    "Press Win key or Win+R to search": "Pulsa la tecla Win o Win+R para buscar",
+    "Microsoft Store": "Tienda de Microsoft",
+    "Discover App Center": "Centro de aplicaciones Discover",
+    "One-click Flathub & system apps": "Aplicaciones Flathub y del sistema con un clic",
+    "Settings": "Configuración",
+    "System Settings": "Ajustes del sistema",
+    "Display, Wi-Fi, Bluetooth, printers (Win+I)": "Pantalla, Wi-Fi, Bluetooth, impresoras (Win+I)",
+    "Task Manager": "Administrador de tareas",
+    "System Monitor": "Monitor del sistema",
+    "Press Ctrl+Shift+Esc anytime": "Pulsa Ctrl+Shift+Esc en cualquier momento",
+    "Snipping Tool": "Herramienta Recortes",
+    "Press Win+Shift+S for region capture": "Pulsa Win+Shift+S para capturar una región",
+    "Microsoft Office": "Microsoft Office",
+    "LibreOffice / ONLYOFFICE": "LibreOffice / ONLYOFFICE",
+    "Opens .docx, .xlsx, .pptx files": "Abre archivos .docx, .xlsx, .pptx",
+    "Windows .exe Apps": "Aplicaciones .exe de Windows",
+    "Bottles & Wine": "Bottles y Wine",
+    "Run compatible Windows apps & installers": "Ejecuta aplicaciones e instaladores compatibles de Windows",
+    "Pre-Configured Keyboard Shortcuts": "Atajos de teclado preconfigurados",
+    "Use your muscle memory right away:": "Usa tu memoria muscular de inmediato:",
+    "Shortcut": "Atajo",
+    "Action": "Acción",
+    "Open Start Menu": "Abrir el menú Inicio",
+    "Open File Manager (Dolphin)": "Abrir el administrador de archivos (Dolphin)",
+    "Lock Screen": "Bloquear pantalla",
+    "Show / Peek Desktop": "Mostrar / ver el escritorio",
+    "Run / Quick Search (KRunner)": "Ejecutar / búsqueda rápida (KRunner)",
+    "Open System Settings": "Abrir Ajustes del sistema",
+    "Clipboard History": "Historial del portapapeles",
+    "Capture Screen Region": "Capturar una región de la pantalla",
+    "Open System Monitor (Task Manager)": "Abrir el Monitor del sistema (Administrador de tareas)",
+    "Window & Desktop Overview": "Vista general de ventanas y escritorios",
+}
+
+SUPPORTED_LANGUAGES = ("en", "es")
+
+
+def detect_default_language(env: dict | None = None) -> str:
+    """Default UI language from the locale environment (es_* -> Spanish)."""
+    env = os.environ if env is None else env
+    for var in ("LC_ALL", "LANG", "LANGUAGE"):
+        value = (env.get(var) or "").strip()
+        if not value or value.upper() in ("C", "POSIX", "C.UTF-8", "C.UTF8"):
+            continue
+        return "es" if value.lower().startswith("es") else "en"
+    return "en"
+
+
+def translate_text(text: str, language: str) -> str:
+    """Translate one exact UI string; English/unknown strings pass through."""
+    if language != "es" or not text:
+        return text
+    if text in STRINGS_ES:
+        return STRINGS_ES[text]
+    # App Center card titles look like "Bottles  (Windows Apps)".
+    if "  (" in text and text.endswith(")"):
+        name, category = text.rsplit("  (", 1)
+        category = category[:-1]
+        if category in STRINGS_ES:
+            return f"{name}  ({STRINGS_ES[category]})"
+    return text
+
+
+# --- Accessibility / safe-updates helpers (pure, unit-testable) ----------
+
+# Point sizes for kdeglobals [General] font keys, per preset.
+FONT_PRESETS = {
+    "normal": {"font": 10, "menuFont": 10, "toolBarFont": 9, "fixed": 10, "smallestReadableFont": 8},
+    "large": {"font": 12, "menuFont": 12, "toolBarFont": 11, "fixed": 12, "smallestReadableFont": 10},
+    "extra_large": {"font": 14, "menuFont": 14, "toolBarFont": 13, "fixed": 14, "smallestReadableFont": 11},
+}
+
+
+def font_preset_commands(preset: str) -> list[list[str]]:
+    """kwriteconfig6 commands that apply a text-size preset to kdeglobals."""
+    sizes = FONT_PRESETS[preset]
+    commands = []
+    for key, points in sizes.items():
+        family = "Hack" if key == "fixed" else "Inter"
+        value = f"{family},{points},-1,5,400,0,0,0,0,0"
+        commands.append(
+            ["kwriteconfig6", "--file", "kdeglobals", "--group", "General", "--key", key, value]
+        )
+    return commands
+
+
+def parse_systemctl_is_enabled(output: str) -> bool | None:
+    """Map `systemctl is-enabled` output to True/False/None(unknown)."""
+    state = (output or "").strip().splitlines()[0].strip().lower() if (output or "").strip() else ""
+    if state in ("enabled", "enabled-runtime"):
+        return True
+    if state in ("disabled", "masked", "masked-runtime", "static", "indirect"):
+        return False
+    return None
+
+
+def auto_updates_pkexec_args(enabled: bool) -> list[str]:
+    """Root command that toggles the daily apt security-update timers.
+
+    apt-daily-upgrade.timer is what actually runs unattended-upgrades
+    (when APT::Periodic::Unattended-Upgrade is on), so toggling the
+    timers is the honest on/off switch.
+    """
+    action = "enable" if enabled else "disable"
+    return ["pkexec", "systemctl", action, "--now", "apt-daily.timer", "apt-daily-upgrade.timer"]
+
+
+def get_auto_updates_status() -> bool | None:
+    """True/False from the apt-daily-upgrade timer, None if unknown here."""
+    systemctl = shutil.which("systemctl")
+    if not systemctl:
+        return None
+    try:
+        proc = subprocess.run(
+            [systemctl, "is-enabled", "apt-daily-upgrade.timer"],
+            capture_output=True, text=True, timeout=3,
+        )
+        return parse_systemctl_is_enabled(proc.stdout)
+    except Exception:
+        return None
+
+
+
 def get_config_dir() -> Path:
     override = os.environ.get("N3XOS_CONFIG_DIR")
     if override:
@@ -135,23 +429,36 @@ def get_welcome_config_path() -> Path:
     return get_config_dir() / "welcome.json"
 
 
-def load_welcome_config() -> dict[str, bool]:
-    cfg = {"show_on_startup": True}
+def load_welcome_config() -> dict:
+    cfg = {
+        "show_on_startup": True,
+        "language": detect_default_language(),
+        "auto_security_updates": True,
+    }
     path = get_welcome_config_path()
     if path.exists():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and isinstance(data.get("show_on_startup"), bool):
-                cfg["show_on_startup"] = data["show_on_startup"]
+            if isinstance(data, dict):
+                if isinstance(data.get("show_on_startup"), bool):
+                    cfg["show_on_startup"] = data["show_on_startup"]
+                if data.get("language") in SUPPORTED_LANGUAGES:
+                    cfg["language"] = data["language"]
+                if isinstance(data.get("auto_security_updates"), bool):
+                    cfg["auto_security_updates"] = data["auto_security_updates"]
         except Exception:
             pass
     return cfg
 
 
-def save_welcome_config(cfg: dict[str, bool]) -> None:
+def save_welcome_config(cfg: dict) -> None:
+    # Merge over the current config so saving one preference (e.g. the
+    # startup checkbox) never wipes the others (language, updates).
+    merged = load_welcome_config()
+    merged.update(cfg)
     path = get_welcome_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
 
 
 def is_live_session() -> bool:
@@ -633,6 +940,8 @@ class N3xOSWelcomeWindow(QMainWindow):
         self._migration_thread: QThread | None = None
         self._migration_worker: MigrationWorker | None = None
         self._migration_cancel = threading.Event()
+        self.language = load_welcome_config().get("language", "en")
+        self._i18n_widgets: list[tuple[object, str, str]] = []
 
         self.setStyleSheet(build_stylesheet())
         self._build_ui(logo_path)
@@ -732,6 +1041,16 @@ class N3xOSWelcomeWindow(QMainWindow):
         footer_layout.addWidget(self.startup_chk)
         footer_layout.addStretch()
 
+        lang_lbl = QLabel("Language / Idioma")
+        footer_layout.addWidget(lang_lbl)
+        self.language_combo = QComboBox()
+        self.language_combo.addItem("English", "en")
+        self.language_combo.addItem("Español", "es")
+        lang_idx = self.language_combo.findData(self.language)
+        self.language_combo.setCurrentIndex(lang_idx if lang_idx >= 0 else 0)
+        self.language_combo.currentIndexChanged.connect(self._on_language_changed)
+        footer_layout.addWidget(self.language_combo)
+
         close_btn = QPushButton("Close")
         close_btn.setObjectName("SecondaryBtn")
         close_btn.clicked.connect(self.close)
@@ -740,6 +1059,74 @@ class N3xOSWelcomeWindow(QMainWindow):
         root_layout.addWidget(footer)
         self.nav_buttons[0].setChecked(True)
         self.stack.setCurrentIndex(0)
+        self._collect_i18n_widgets(central)
+        self._apply_language()
+
+    def _collect_i18n_widgets(self, root: QWidget) -> None:
+        # Remember every visible label/button/checkbox/table cell with its
+        # original English text so the EN/ES toggle can relabel the whole
+        # window in place (no rebuild, startup checkbox state preserved).
+        # App install buttons and dynamic status labels manage their own
+        # text and are excluded.
+        dynamic = {
+            id(getattr(self, name, None))
+            for name in ("look_status", "safety_status", "a11y_status")
+        }
+        dynamic.update(id(btn) for btn in self.app_buttons.values())
+        labelled = (
+            root.findChildren(QLabel)
+            + root.findChildren(QPushButton)
+            + root.findChildren(QCheckBox)
+        )
+        for widget in labelled:
+            if id(widget) in dynamic:
+                continue
+            text = widget.text()
+            if text:
+                self._i18n_widgets.append((widget, text, "text"))
+        for widget in root.findChildren(QPlainTextEdit):
+            placeholder = widget.placeholderText()
+            if placeholder:
+                self._i18n_widgets.append((widget, placeholder, "placeholder"))
+        for table in root.findChildren(QTableWidget):
+            for col in range(table.columnCount()):
+                item = table.horizontalHeaderItem(col)
+                if item and item.text():
+                    self._i18n_widgets.append((item, item.text(), "text"))
+            for row in range(table.rowCount()):
+                for col in range(table.columnCount()):
+                    item = table.item(row, col)
+                    if item and item.text():
+                        self._i18n_widgets.append((item, item.text(), "text"))
+
+    def _apply_language(self) -> None:
+        for widget, original, kind in self._i18n_widgets:
+            translated = translate_text(original, self.language)
+            if kind == "placeholder":
+                widget.setPlaceholderText(translated)
+            else:
+                widget.setText(translated)
+        # Dynamic status labels: translate only if they still show a
+        # known stock message (never clobber an action result).
+        reverse_es = {v: k for k, v in STRINGS_ES.items()}
+        for name in ("look_status", "safety_status", "a11y_status"):
+            label = getattr(self, name, None)
+            if label is None:
+                continue
+            current = label.text()
+            if self.language == "es" and current in STRINGS_ES:
+                label.setText(STRINGS_ES[current])
+            elif self.language == "en" and current in reverse_es:
+                label.setText(reverse_es[current])
+        self._apply_flatpak_buttons()
+
+    def _on_language_changed(self, _index: int) -> None:
+        language = self.language_combo.currentData()
+        if language not in SUPPORTED_LANGUAGES or language == self.language:
+            return
+        self.language = language
+        save_welcome_config({"language": language})
+        self._apply_language()
 
     def _wrap_scroll(self, content: QWidget) -> QScrollArea:
         area = QScrollArea()
@@ -924,6 +1311,39 @@ class N3xOSWelcomeWindow(QMainWindow):
         l4.addLayout(row4)
         layout.addWidget(c4)
 
+        c5, l5 = self._make_card(
+            "Accessibility",
+            "Make text larger, magnify part of the screen, or have the screen read aloud.",
+        )
+        size_row = QHBoxLayout()
+        size_lbl = QLabel("Text Size")
+        size_row.addWidget(size_lbl)
+        for preset, label in (("normal", "Normal"), ("large", "Large"), ("extra_large", "Extra Large")):
+            btn = QPushButton(label)
+            btn.setObjectName("SecondaryBtn")
+            btn.clicked.connect(lambda _chk, pr=preset: self._apply_font_preset(pr))
+            size_row.addWidget(btn)
+        size_row.addStretch()
+        l5.addLayout(size_row)
+        a11y_row = QHBoxLayout()
+        kmag_btn = QPushButton("Open Magnifier (KMag)")
+        kmag_btn.setObjectName("SecondaryBtn")
+        kmag_btn.clicked.connect(lambda: self._launch_detached(["kmag"], "KMag Magnifier"))
+        orca_btn = QPushButton("Start Screen Reader (Orca)")
+        orca_btn.setObjectName("SecondaryBtn")
+        orca_btn.clicked.connect(lambda: self._launch_detached(["orca"], "Orca Screen Reader"))
+        a11y_row.addWidget(kmag_btn)
+        a11y_row.addWidget(orca_btn)
+        a11y_row.addStretch()
+        l5.addLayout(a11y_row)
+        self.a11y_status = QLabel(
+            "Text size applies to KDE apps; some apps need a restart or a new login to pick it up."
+        )
+        self.a11y_status.setObjectName("CardBody")
+        self.a11y_status.setWordWrap(True)
+        l5.addWidget(self.a11y_status)
+        layout.addWidget(c5)
+
         layout.addWidget(self.look_status)
         layout.addStretch()
         return page
@@ -956,10 +1376,10 @@ class N3xOSWelcomeWindow(QMainWindow):
             btn = QPushButton()
             app_id = app["id"]
             if app_id in installed:
-                btn.setText("Launch")
+                btn.setText(translate_text("Launch", self.language))
                 btn.setObjectName("SecondaryBtn")
             else:
-                btn.setText("Install via Flathub")
+                btn.setText(translate_text("Install via Flathub", self.language))
                 btn.setObjectName("PrimaryBtn")
             btn.clicked.connect(lambda _chk, aid=app_id, aname=app["name"]: self._on_app_button(aid, aname))
             c_layout.addWidget(btn)
@@ -1016,7 +1436,7 @@ class N3xOSWelcomeWindow(QMainWindow):
 
         tips_card, _ = self._make_card(
             "Pre-Configured Gaming Optimizations",
-            "N3xOS pre-installs 32-bit/64-bit Vulkan Mesa drivers, Feral GameMode, PipeWire low-latency audio, and high vm.max_map_count for modern titles.",
+            "N3xOS pre-installs 32-bit/64-bit Vulkan Mesa drivers, Feral GameMode, PipeWire low-latency audio, MangoHud (Steam launch option: mangohud %command%), Gamescope (gamescope -f -- %command%), and Steam controller device rules (steam-devices). ProtonUp-Qt is in the App Center for GE-Proton.",
         )
         layout.addWidget(tips_card)
         layout.addStretch()
@@ -1030,13 +1450,37 @@ class N3xOSWelcomeWindow(QMainWindow):
 
         c1, l1 = self._make_card(
             "Timeshift System Restore",
-            "Create snapshots before major changes so you can roll back your OS cleanly anytime.",
+            "Create snapshots before major changes so you can roll back your OS cleanly anytime. A weekly snapshot also runs automatically once Timeshift is set up.",
         )
         b1 = QPushButton("Open Timeshift Backups")
         b1.setObjectName("PrimaryBtn")
         b1.clicked.connect(lambda: self._launch_detached(["pkexec", "timeshift-gtk"], "Timeshift"))
         l1.addWidget(b1)
         layout.addWidget(c1)
+
+        upd_card, upd_layout = self._make_card(
+            "Automatic Security Updates",
+            "Install Ubuntu security updates automatically every day. Your PC never reboots on its own.",
+        )
+        upd_status = get_auto_updates_status()
+        if upd_status is True:
+            status_text = "Automatic security updates are ON."
+        elif upd_status is False:
+            status_text = "Automatic security updates are OFF."
+        else:
+            status_text = "Automatic security update status is unknown in this environment."
+        self.safety_status = QLabel(status_text)
+        self.safety_status.setObjectName("CardBody")
+        self.safety_status.setWordWrap(True)
+        upd_layout.addWidget(self.safety_status)
+        self.auto_updates_chk = QCheckBox("Automatic Security Updates")
+        self.auto_updates_chk.setChecked(
+            upd_status if upd_status is not None
+            else bool(load_welcome_config().get("auto_security_updates", True))
+        )
+        self.auto_updates_chk.toggled.connect(self._on_auto_updates_toggled)
+        upd_layout.addWidget(self.auto_updates_chk)
+        layout.addWidget(upd_card)
 
         c2, l2 = self._make_card("Firewall Protection", get_firewall_summary())
         b2 = QPushButton("Open Firewall Settings")
@@ -1331,6 +1775,75 @@ class N3xOSWelcomeWindow(QMainWindow):
     def _on_startup_toggled(self, checked: bool) -> None:
         save_welcome_config({"show_on_startup": checked})
 
+    def _apply_font_preset(self, preset: str) -> None:
+        kwriteconfig = shutil.which("kwriteconfig6")
+        if not kwriteconfig:
+            self.a11y_status.setText(
+                translate_text(
+                    "Text size applies to KDE apps; some apps need a restart or a new login to pick it up.",
+                    self.language,
+                )
+                + " (kwriteconfig6 is not available in this environment.)"
+            )
+            return
+        try:
+            for command in font_preset_commands(preset):
+                proc = subprocess.run(
+                    [kwriteconfig, *command[1:]],
+                    capture_output=True, text=True, timeout=10,
+                )
+                if proc.returncode != 0:
+                    raise RuntimeError(proc.stderr.strip() or "kwriteconfig6 failed")
+        except Exception as exc:
+            self.a11y_status.setText(f"Could not apply text size: {exc}")
+            return
+        self.a11y_status.setText(
+            translate_text(
+                "Text size applies to KDE apps; some apps need a restart or a new login to pick it up.",
+                self.language,
+            )
+        )
+
+    def _on_auto_updates_toggled(self, checked: bool) -> None:
+        save_welcome_config({"auto_security_updates": checked})
+        pkexec = shutil.which("pkexec")
+        if not pkexec:
+            self.safety_status.setText(
+                "Notice: pkexec is not available, so the system setting was not changed."
+            )
+            self._revert_auto_updates_checkbox(not checked)
+            return
+        try:
+            proc = subprocess.run(
+                [pkexec, *auto_updates_pkexec_args(checked)[1:]],
+                capture_output=True, text=True, timeout=120,
+            )
+        except Exception as exc:
+            self.safety_status.setText(f"Notice: could not change automatic updates: {exc}")
+            self._revert_auto_updates_checkbox(not checked)
+            return
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout).strip()
+            self.safety_status.setText(
+                "Notice: automatic updates were not changed"
+                + (f" ({detail})" if detail else " (administrator approval was not given).")
+            )
+            self._revert_auto_updates_checkbox(not checked)
+            save_welcome_config({"auto_security_updates": not checked})
+            return
+        self.safety_status.setText(
+            translate_text(
+                "Automatic security updates are ON." if checked
+                else "Automatic security updates are OFF.",
+                self.language,
+            )
+        )
+
+    def _revert_auto_updates_checkbox(self, checked: bool) -> None:
+        self.auto_updates_chk.blockSignals(True)
+        self.auto_updates_chk.setChecked(checked)
+        self.auto_updates_chk.blockSignals(False)
+
     def _run_switcher(self, extra_args: list[str], success_msg: str) -> None:
         try:
             proc = subprocess.run(
@@ -1401,10 +1914,10 @@ class N3xOSWelcomeWindow(QMainWindow):
         installed = self.installed_flatpaks
         for app_id, btn in self.app_buttons.items():
             if app_id in installed:
-                btn.setText("Launch")
+                btn.setText(translate_text("Launch", self.language))
                 btn.setObjectName("SecondaryBtn")
             else:
-                btn.setText("Install via Flathub")
+                btn.setText(translate_text("Install via Flathub", self.language))
                 btn.setObjectName("PrimaryBtn")
             btn.style().unpolish(btn)
             btn.style().polish(btn)
@@ -1427,7 +1940,7 @@ class N3xOSWelcomeWindow(QMainWindow):
         btn = self.app_buttons.get(app_id)
         if btn:
             btn.setEnabled(False)
-            btn.setText("Installing...")
+            btn.setText(translate_text("Installing...", self.language))
 
         self.app_log.appendPlainText(f"==> Installing {app_name} ({app_id}) from Flathub...")
         proc = QProcess(self)

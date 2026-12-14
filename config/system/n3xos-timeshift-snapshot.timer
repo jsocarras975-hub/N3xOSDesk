@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the N3xOS weekly Timeshift snapshot
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+Unit=n3xos-timeshift-snapshot.service
+
+[Install]
+WantedBy=timers.target

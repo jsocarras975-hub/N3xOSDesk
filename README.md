@@ -17,8 +17,12 @@
 - **Move from Windows (in N3xOS Welcome):**
   - Detects Windows (NTFS) partitions, mounts one **read-only** only when you click, and copies Documents, Pictures, Desktop, Music, Videos plus Chrome/Edge/Firefox bookmarks (to `Documents/N3xOS-Imported-Bookmarks`) — never writing to the Windows drive and never overwriting existing files. Cancel-safe with progress.
   - Double-clicking a `.exe`/`.msi` opens it with **Bottles** (if installed) or Wine. Google Drive opens in Dolphin via `kio-gdrive` (`gdrive:/`, add the account in System Settings > Online Accounts); OneDrive opens on the web (no official Linux app).
+- **Safe Updates, Backups, Accessibility & Spanish:**
+  - `unattended-upgrades` installs **Ubuntu security updates only** (`Ubuntu:resolute-security`), daily, and **never reboots on its own**; toggle it in Welcome > Backups & Safety. A weekly Timeshift snapshot timer runs once Timeshift is set up (it logs a no-op until then).
+  - Welcome has an **English/Español toggle** (footer, remembered; Spanish system locale starts in Spanish), large-text presets, KMag magnifier and Orca screen reader launchers (Look & Feel > Accessibility).
+  - Night light is on by default (warm 8pm–7am), and clipboard history (Win+V) keeps the last 50 items.
 - **Windows App & Gaming Ready:**
-  - Pre-installed **Wine** (`wine64` + `wine32:i386`), **Winetricks**, **Steam**, **Lutris**, **Feral GameMode**, **32/64-bit Vulkan Mesa drivers**, full **FFmpeg/GStreamer** media codecs, **LibreOffice**, **VLC**, and **Timeshift**.
+  - Pre-installed **Wine** (`wine64` + `wine32:i386`), **Winetricks**, **Steam** (+ `steam-devices` controller rules), **Lutris**, **Feral GameMode**, **MangoHud** (`mangohud %command%`), **Gamescope** (`gamescope -f -- %command%`), **32/64-bit Vulkan Mesa drivers**, full **FFmpeg/GStreamer** media codecs, **LibreOffice**, **VLC**, and **Timeshift**. **ProtonUp-Qt** (GE-Proton) is one click away in the Welcome App Center.
 - **Calamares Graphical Installer:**
   - Branded N3xOS installer with guided disk partitioning, LUKS disk encryption support, `os-prober` Windows dual-boot detection, and automatic live-session cleanup.
 - **Hybrid BIOS + UEFI Bootable ISO:**

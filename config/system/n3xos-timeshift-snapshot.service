@@ -1,0 +1,7 @@
+[Unit]
+Description=N3xOS Weekly Timeshift Snapshot
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/n3xos-timeshift-snapshot.sh

@@ -1,0 +1,15 @@
+// N3xOS safe updates: automatically install ONLY Ubuntu security updates.
+// NOTE: the origin is hard-coded as "Ubuntu" on purpose. The usual
+// "${distro_id}:${distro_codename}-security" form would expand distro_id
+// from this system's identity (N3xOS) and would never match the Ubuntu
+// archive's Origin field, silently disabling security updates.
+Unattended-Upgrade::Allowed-Origins {
+    "Ubuntu:resolute-security";
+};
+
+// Never reboot on our own; the user restarts when ready.
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+
+// Keep the package cache tidy after automatic installs.
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

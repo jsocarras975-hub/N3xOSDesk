@@ -69,6 +69,63 @@ class TestN3xOSWelcome(unittest.TestCase):
         win.close()
 
 
+    def test_language_persistence_and_translation(self) -> None:
+        # Backward compatible: an old config with only show_on_startup loads.
+        cfg_path = Path(self.tmp.name) / "welcome.json"
+        cfg_path.write_text(json.dumps({"show_on_startup": False}))
+        cfg = nw.load_welcome_config()
+        self.assertFalse(cfg["show_on_startup"])
+        self.assertIn(cfg["language"], ("en", "es"))
+        # Saving one preference must not wipe the others.
+        nw.save_welcome_config({"language": "es"})
+        cfg = nw.load_welcome_config()
+        self.assertEqual(cfg["language"], "es")
+        self.assertFalse(cfg["show_on_startup"])
+        nw.save_welcome_config({"show_on_startup": True})
+        self.assertEqual(nw.load_welcome_config()["language"], "es")
+        # Invalid language falls back to a supported one.
+        cfg_path.write_text(json.dumps({"language": "fr"}))
+        self.assertIn(nw.load_welcome_config()["language"], ("en", "es"))
+        # Locale detection + string lookup.
+        self.assertEqual(nw.detect_default_language({"LANG": "es_ES.UTF-8"}), "es")
+        self.assertEqual(nw.detect_default_language({"LC_ALL": "en_US.UTF-8", "LANG": "es_ES.UTF-8"}), "en")
+        self.assertEqual(nw.detect_default_language({}), "en")
+        self.assertEqual(nw.translate_text("Look & Feel", "es"), "Apariencia")
+        self.assertEqual(nw.translate_text("Look & Feel", "en"), "Look & Feel")
+        self.assertEqual(nw.translate_text("Bottles  (Gaming)", "es"), "Bottles  (Juegos)")
+        self.assertEqual(nw.translate_text("unlisted string", "es"), "unlisted string")
+
+    def test_spanish_window_toggle_preserves_startup(self) -> None:
+        nw.save_welcome_config({"show_on_startup": False, "language": "es"})
+        win = nw.N3xOSWelcomeWindow()
+        self.assertEqual(win.stack.count(), 7)
+        self.assertEqual(win.nav_buttons[1].text(), "Apariencia")
+        self.assertFalse(win.startup_chk.isChecked())
+        win.language_combo.setCurrentIndex(win.language_combo.findData("en"))
+        self.assertEqual(win.nav_buttons[1].text(), "Look & Feel")
+        self.assertFalse(win.startup_chk.isChecked())
+        self.assertFalse(nw.load_welcome_config()["show_on_startup"])
+        self.assertEqual(nw.load_welcome_config()["language"], "en")
+        win.close()
+
+    def test_accessibility_and_safe_update_helpers(self) -> None:
+        commands = nw.font_preset_commands("large")
+        self.assertTrue(all(cmd[0] == "kwriteconfig6" for cmd in commands))
+        font_cmd = next(cmd for cmd in commands if cmd[-2] == "font")
+        self.assertIn(",12,", font_cmd[-1])
+        normal = nw.font_preset_commands("normal")
+        self.assertIn(",10,", next(cmd for cmd in normal if cmd[-2] == "font")[-1])
+        self.assertTrue(nw.parse_systemctl_is_enabled("enabled\n"))
+        self.assertFalse(nw.parse_systemctl_is_enabled("disabled\n"))
+        self.assertIsNone(nw.parse_systemctl_is_enabled(""))
+        self.assertEqual(
+            nw.auto_updates_pkexec_args(True),
+            ["pkexec", "systemctl", "enable", "--now", "apt-daily.timer", "apt-daily-upgrade.timer"],
+        )
+        self.assertIn("disable", nw.auto_updates_pkexec_args(False))
+        app_ids = [app["id"] for app in nw.CURATED_APPS]
+        self.assertIn("net.davidotek.pupgui2", app_ids)
+
     def test_parse_lsblk_windows_partitions(self) -> None:
         payload = json.dumps({"blockdevices": [
             {"name": "sda", "path": "/dev/sda", "fstype": None, "children": [

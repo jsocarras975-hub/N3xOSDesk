@@ -1,0 +1,8 @@
+// N3xOS safe updates: check for updates daily and let
+// unattended-upgrades install the security pocket (see
+// 52n3xos-unattended-upgrades). Named to sort after the stock
+// 20auto-upgrades so these values win.
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Download-Upgradeable-Packages "1";
+APT::Periodic::Unattended-Upgrade "1";
+APT::Periodic::AutocleanInterval "7";

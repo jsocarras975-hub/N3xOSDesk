@@ -46,6 +46,7 @@ RUN apt-get update && apt-get install -y \
     dbus \
     polkitd \
     ufw \
+    unattended-upgrades \
     wget \
     os-prober \
     efibootmgr \
@@ -159,6 +160,8 @@ RUN apt-get update && apt-get install -y \
     sane-utils \
     language-pack-es \
     language-pack-kde-es \
+    kmag \
+    orca \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 FROM layer-desktop AS layer-apps
@@ -185,6 +188,9 @@ RUN apt-get update && apt-get install -y \
     gamemode \
     lutris \
     steam-installer \
+    steam-devices \
+    mangohud \
+    gamescope \
     mesa-vulkan-drivers \
     mesa-vulkan-drivers:i386 \
     vulkan-tools \
@@ -276,6 +282,12 @@ RUN set -eux; \
     install -d /usr/local/libexec; \
     install -m 0755 /opt/n3xos-config/system/n3xos-firstboot.sh /usr/local/libexec/n3xos-firstboot.sh; \
     install -m 0644 /opt/n3xos-config/system/n3xos-firstboot.service /etc/systemd/system/n3xos-firstboot.service; \
+    install -d /etc/apt/apt.conf.d; \
+    install -m 0644 /opt/n3xos-config/apt/52n3xos-unattended-upgrades /etc/apt/apt.conf.d/52n3xos-unattended-upgrades; \
+    install -m 0644 /opt/n3xos-config/apt/53n3xos-periodic-updates /etc/apt/apt.conf.d/53n3xos-periodic-updates; \
+    install -m 0755 /opt/n3xos-config/system/n3xos-timeshift-snapshot.sh /usr/local/libexec/n3xos-timeshift-snapshot.sh; \
+    install -m 0644 /opt/n3xos-config/system/n3xos-timeshift-snapshot.service /etc/systemd/system/n3xos-timeshift-snapshot.service; \
+    install -m 0644 /opt/n3xos-config/system/n3xos-timeshift-snapshot.timer /etc/systemd/system/n3xos-timeshift-snapshot.timer; \
     \
     # Locale, initramfs with casper + plymouth, systemd targets
     sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen; \
@@ -289,7 +301,7 @@ RUN set -eux; \
     else \
         update-initramfs -c -k "${KVER}"; \
     fi; \
-    for svc in NetworkManager bluetooth cups systemd-resolved n3xos-firstboot; do \
+    for svc in NetworkManager bluetooth cups systemd-resolved n3xos-firstboot n3xos-timeshift-snapshot.timer apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service; do \
         systemctl enable "${svc}" || true; \
     done; \
     if [ -f /usr/lib/systemd/system/sddm.service ]; then \

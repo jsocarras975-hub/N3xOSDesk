@@ -1,3 +1,12 @@
+[NightColor]
+Active=true
+Mode=Times
+MorningBeginFixed=0700
+EveningBeginFixed=2000
+DayTemperature=6500
+NightTemperature=4500
+TransitionTime=30
+
 [ModifierOnlyShortcuts]
 Meta=org.kde.plasmashell,/PlasmaShell,org.kde.PlasmaShell,activateLauncherMenu
 
