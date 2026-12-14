@@ -86,6 +86,19 @@ make test-qemu-uefi
 make test-qemu-bios
 ```
 
+## Download & Install
+
+Downloadable ISOs are published on the [Releases page](https://github.com/jsocarras975-hub/N3xOSDesk/releases).
+The ISO is about 3.7 GB, so each release splits it into parts you join back
+together and verify against `SHA256SUMS` before writing it to a USB drive.
+
+- **[docs/USB-GUIDE.md](docs/USB-GUIDE.md)** — beginner guide: download the
+  parts, join and checksum-verify the ISO, write it with Rufus, Ventoy, or
+  balenaEtcher (Secure Boot stays on), boot the live desktop, and install.
+- **[docs/HARDWARE-TEST.md](docs/HARDWARE-TEST.md)** — real-hardware checklist
+  (live boot, Wi-Fi, sound, Welcome, Calamares install, reboot, Windows
+  dual-boot, drivers), written for the HP ProBook 640 G5 and Nimo N153.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Built atop Ubuntu 26.04 LTS packages under their respective open-source licenses.

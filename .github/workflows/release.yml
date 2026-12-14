@@ -1,0 +1,181 @@
+name: Release N3xOS ISO
+
+# Publishes a downloadable ISO on the GitHub Releases page.
+# The ISO is ~3.7 GB and GitHub caps release assets at 2 GiB per file,
+# so the ISO is split into parts that users join back together
+# (see docs/USB-GUIDE.md). This never runs on a normal push:
+# push a version tag (v1.0.0) or run it manually from the Actions tab.
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (for example v1.0.0)"
+        required: true
+        default: "v1.0.0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    env:
+      ISO_NAME: n3xos-1.0-amd64.iso
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Python and asset dependencies
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install asset generator & ISO verification tools
+        run: |
+          pip install pillow numpy
+          sudo apt-get update
+          sudo apt-get install -y xorriso
+
+      - name: Generate N3xOS Horizon branding assets
+        run: python3 scripts/generate-assets.py
+
+      - name: Syntax-check scripts and Python sources
+        run: |
+          bash -n scripts/build-iso.sh scripts/assemble-iso.sh scripts/test-iso-qemu.sh config/system/n3xos-firstboot.sh
+          python3 -m py_compile apps/n3xos-welcome/n3xos_welcome.py apps/n3xos-welcome/test_welcome.py config/plasma/scripts/n3xos-layout-switcher
+
+      - name: Build N3xOS ISO
+        env:
+          SQUASHFS_COMP_LEVEL: "6"
+        run: bash ./scripts/build-iso.sh
+
+      - name: Verify hybrid ISO El Torito boot tables and checksum
+        run: |
+          xorriso -indev "dist/${ISO_NAME}" -report_el_torito plain -report_system_area plain
+          # Checksum file lists the bare ISO filename, so verify from inside dist/
+          (cd dist && sha256sum -c "${ISO_NAME}.sha256")
+
+      - name: Split ISO into release-sized parts and checksum everything
+        run: |
+          cd dist
+          # 1900 MiB per part stays safely under GitHub's 2 GiB asset limit.
+          split -b 1900M "${ISO_NAME}" "${ISO_NAME}.part-"
+          sha256sum "${ISO_NAME}" "${ISO_NAME}".part-* > SHA256SUMS
+          ls -lh
+          cat SHA256SUMS
+          # Fail loudly rather than at upload time if any part is too big.
+          for part in "${ISO_NAME}".part-*; do
+            size=$(stat -c %s "$part")
+            if [ "$size" -ge 2147483648 ]; then
+              echo "::error::$part is $size bytes, over the 2 GiB release asset limit"
+              exit 1
+            fi
+          done
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'EOF'
+          # N3xOS 1.0 "Horizon"
+
+          A friendly, Windows-familiar Linux based on Ubuntu 26.04 LTS with KDE Plasma 6. Secure Boot can stay **on**.
+
+          ## Download
+
+          The ISO is about 3.7 GB, which is bigger than GitHub allows for a single release file, so it is split into parts. Download **all** of these into the same folder:
+
+          - `n3xos-1.0-amd64.iso.part-aa`
+          - `n3xos-1.0-amd64.iso.part-ab` (and any further parts, if listed)
+          - `SHA256SUMS`
+
+          ## Join the parts back into one ISO
+
+          **Linux or macOS** — open a terminal in the download folder and run:
+
+          ```bash
+          cat n3xos-1.0-amd64.iso.part-* > n3xos-1.0-amd64.iso
+          ```
+
+          **Windows** — open Command Prompt in the download folder and run (list every part, in order, joined with `+`):
+
+          ```bat
+          copy /b n3xos-1.0-amd64.iso.part-aa+n3xos-1.0-amd64.iso.part-ab n3xos-1.0-amd64.iso
+          ```
+
+          ## Verify the download (do not skip this)
+
+          **Linux:** `sha256sum -c SHA256SUMS`
+          **macOS:** `shasum -a 256 -c SHA256SUMS`
+          **Windows:** `certutil -hashfile n3xos-1.0-amd64.iso SHA256` and compare the result with the `n3xos-1.0-amd64.iso` line in `SHA256SUMS`.
+
+          Every line must say `OK` (or match exactly on Windows). If one does not, delete that part, download it again, and re-join.
+
+          ## Put it on a USB drive and install
+
+          Follow the beginner guide: [docs/USB-GUIDE.md](https://github.com/jsocarras975-hub/N3xOSDesk/blob/main/docs/USB-GUIDE.md) — Rufus, Ventoy, or balenaEtcher, with Secure Boot left on. Try the live desktop first; installing is optional and only happens when you choose it.
+          EOF
+          cat release-notes.md
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$REF_NAME"
+          fi
+          # Only plain version tags, so the tag is always safe to pass around.
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*)
+              case "$TAG" in
+                *[!A-Za-z0-9._-]*)
+                  echo "::error::Tag '$TAG' contains characters that are not allowed"
+                  exit 1
+                  ;;
+              esac
+              ;;
+            *)
+              echo "::error::Tag '$TAG' does not look like a version tag (expected v1.0.0)"
+              exit 1
+              ;;
+          esac
+          echo "Publishing release $TAG"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; replacing its assets."
+            gh release upload "$TAG" \
+              dist/"${ISO_NAME}".part-* \
+              dist/SHA256SUMS \
+              dist/"${ISO_NAME}.sha256" \
+              --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            # No tag exists yet on a manual run: create it at this commit.
+            gh release create "$TAG" \
+              dist/"${ISO_NAME}".part-* \
+              dist/SHA256SUMS \
+              dist/"${ISO_NAME}.sha256" \
+              --title "N3xOS $TAG" \
+              --notes-file release-notes.md \
+              --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" \
+              dist/"${ISO_NAME}".part-* \
+              dist/SHA256SUMS \
+              dist/"${ISO_NAME}.sha256" \
+              --title "N3xOS $TAG" \
+              --notes-file release-notes.md
+          fi
