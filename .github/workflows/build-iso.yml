@@ -47,7 +47,8 @@ jobs:
       - name: Verify hybrid ISO El Torito boot tables
         run: |
           xorriso -indev dist/n3xos-1.0-amd64.iso -report_el_torito plain -report_system_area plain
-          sha256sum -c dist/n3xos-1.0-amd64.iso.sha256
+          # Checksum file lists the bare ISO filename, so verify from inside dist/
+          (cd dist && sha256sum -c n3xos-1.0-amd64.iso.sha256)
 
       # An ISO that builds but does not boot is not a release. Both firmware
       # paths must reach casper + systemd in QEMU before this job passes.
