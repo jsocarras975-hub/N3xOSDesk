@@ -196,8 +196,11 @@ SHIM_SRC=""
 for cand in "${MNT}/usr/lib/shim/shimx64.efi.signed.latest" "${MNT}/usr/lib/shim/shimx64.efi.signed"; do
     if [[ -f "${cand}" ]]; then SHIM_SRC="${cand}"; break; fi
 done
+# Installed systems need grubx64.efi.signed. gcdx64.efi.signed is the
+# CD/ISO variant whose embedded config searches for /.disk/info and
+# drops to a grub> prompt on a hard disk (observed in CI run 1).
 GRUB_SIGNED_SRC=""
-for cand in "${MNT}/usr/lib/grub/x86_64-efi-signed/gcdx64.efi.signed" "${MNT}/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"; do
+for cand in "${MNT}/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"; do
     if [[ -f "${cand}" ]]; then GRUB_SIGNED_SRC="${cand}"; break; fi
 done
 MM_SRC=""
@@ -298,7 +301,7 @@ while true; do
     if [[ -f "${SERIAL_LOG}" ]]; then
         grep -qE "systemd\[1\]: systemd" "${SERIAL_LOG}" 2>/dev/null && FOUND_SYSTEMD=1
         grep -qE "n3xos-vm login:" "${SERIAL_LOG}" 2>/dev/null && FOUND_LOGIN=1
-        if grep -qiE "kernel panic|you are in emergency mode|failed to mount /boot/efi|unable to mount root" "${SERIAL_LOG}" 2>/dev/null; then
+        if grep -qiE "kernel panic|you are in emergency mode|failed to mount /boot/efi|unable to mount root|no such device: /.disk|^grub> " "${SERIAL_LOG}" 2>/dev/null; then
             FOUND_FAILURE="panic/emergency/mount failure marker in serial log"
         fi
     fi
