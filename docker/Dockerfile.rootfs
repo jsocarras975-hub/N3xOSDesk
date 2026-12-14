@@ -126,6 +126,9 @@ RUN apt-get update && apt-get install -y \
     kio-extras \
     kio-fuse \
     kio-admin \
+    kio-gdrive \
+    kaccounts-providers \
+    udisks2 \
     ffmpegthumbs \
     kdegraphics-thumbnailers \
     kdialog \
@@ -139,6 +142,7 @@ RUN apt-get update && apt-get install -y \
     papirus-icon-theme \
     qt6-style-kvantum \
     fonts-inter \
+    fonts-noto-core \
     fonts-noto-color-emoji \
     fonts-liberation \
     fonts-crosextra-carlito \
@@ -233,6 +237,8 @@ RUN set -eux; \
     install -m 0755 /opt/n3xos-config/plasma/scripts/n3xos-layout-switcher /usr/local/bin/n3xos-layout-switcher; \
     install -m 0755 /opt/n3xos-welcome/n3xos_welcome.py /usr/local/bin/n3xos-welcome; \
     install -m 0644 /opt/n3xos-welcome/n3xos-welcome.desktop /usr/share/applications/n3xos-welcome.desktop; \
+    install -m 0755 /opt/n3xos-config/plasma/scripts/n3xos-exe-handler /usr/local/bin/n3xos-exe-handler; \
+    install -m 0644 /opt/n3xos-config/plasma/applications/n3xos-exe-handler.desktop /usr/share/applications/n3xos-exe-handler.desktop; \
     \
     # Calamares configuration & branding
     rm -rf /etc/calamares && install -d /etc/calamares; \

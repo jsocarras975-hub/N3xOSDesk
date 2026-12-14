@@ -1,0 +1,47 @@
+#!/bin/sh
+# N3xOS .exe/.msi handler: prefer Bottles (Flatpak), fall back to Wine.
+# Paths with spaces and extra arguments are passed through untouched.
+
+notify_user() {
+    message="$1"
+    if command -v kdialog >/dev/null 2>&1; then
+        kdialog --title "N3xOS Windows Apps" --msgbox "$message" >/dev/null 2>&1 || true
+    elif command -v notify-send >/dev/null 2>&1; then
+        notify-send "N3xOS Windows Apps" "$message" || true
+    fi
+    echo "$message" >&2
+}
+
+if [ "$#" -lt 1 ] || [ -z "$1" ]; then
+    notify_user "No Windows program was selected. Double-click a .exe or .msi file to run it with Bottles or Wine."
+    exit 2
+fi
+
+program="$1"
+shift
+
+if [ ! -f "$program" ]; then
+    notify_user "Could not find: $program"
+    exit 1
+fi
+
+# 1. Bottles from Flathub (recommended: isolated Windows environments).
+if command -v flatpak >/dev/null 2>&1 && flatpak info com.usebottles.bottles >/dev/null 2>&1; then
+    exec flatpak run com.usebottles.bottles "$program" "$@"
+fi
+
+# 2. System Wine.
+if command -v wine >/dev/null 2>&1; then
+    case "$program" in
+        *.msi|*.MSI)
+            exec wine msiexec /i "$program" "$@"
+            ;;
+        *)
+            exec wine "$program" "$@"
+            ;;
+    esac
+fi
+
+# 3. Neither available: tell the user exactly where to get Bottles.
+notify_user "To run Windows programs, install Bottles from the N3xOS Welcome App Center (Start menu > N3xOS Welcome > App Center), then double-click this file again."
+exit 1

@@ -14,6 +14,9 @@
   - **Firefox** installs natively from Mozilla's official `.deb` APT repository.
 - **N3xOS Welcome & Setup Center:**
   - Custom PyQt6 application launched on first boot to guide users through live desktop customization, one-click Flathub app installs (Bottles, ONLYOFFICE, Brave, Discord, Spotify, OBS Studio, GIMP, VS Code), GPU/Wi-Fi drivers, Timeshift system backups, and a Windows-to-N3xOS quick reference guide.
+- **Move from Windows (in N3xOS Welcome):**
+  - Detects Windows (NTFS) partitions, mounts one **read-only** only when you click, and copies Documents, Pictures, Desktop, Music, Videos plus Chrome/Edge/Firefox bookmarks (to `Documents/N3xOS-Imported-Bookmarks`) — never writing to the Windows drive and never overwriting existing files. Cancel-safe with progress.
+  - Double-clicking a `.exe`/`.msi` opens it with **Bottles** (if installed) or Wine. Google Drive opens in Dolphin via `kio-gdrive` (`gdrive:/`, add the account in System Settings > Online Accounts); OneDrive opens on the web (no official Linux app).
 - **Windows App & Gaming Ready:**
   - Pre-installed **Wine** (`wine64` + `wine32:i386`), **Winetricks**, **Steam**, **Lutris**, **Feral GameMode**, **32/64-bit Vulkan Mesa drivers**, full **FFmpeg/GStreamer** media codecs, **LibreOffice**, **VLC**, and **Timeshift**.
 - **Calamares Graphical Installer:**

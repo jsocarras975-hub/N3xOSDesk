@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Run Windows Program (Bottles/Wine)
+Comment=Run a Windows .exe or .msi file with Bottles or Wine
+Exec=/usr/local/bin/n3xos-exe-handler %f
+Icon=n3xos-logo
+Terminal=false
+Categories=Utility;
+MimeType=application/x-ms-dos-executable;application/x-msi;application/x-msdownload;application/vnd.microsoft.portable-executable;

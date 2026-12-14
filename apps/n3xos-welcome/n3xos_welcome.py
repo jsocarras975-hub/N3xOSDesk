@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QProcess, Qt, QThread, pyqtSignal
@@ -17,6 +18,8 @@ from PyQt6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QCheckBox,
+    QComboBox,
+    QFileDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -24,6 +27,7 @@ from PyQt6.QtWidgets import (
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
+    QProgressBar,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -290,6 +294,181 @@ def detect_dark_scheme() -> bool:
     return False
 
 
+# --- Windows migration helpers (pure / testable, no Qt, no real NTFS) ---
+
+MIGRATION_FOLDERS = ["Documents", "Pictures", "Desktop", "Music", "Videos"]
+_WINDOWS_SYSTEM_USERS = {"default", "default user", "public", "all users", "defaultuser0"}
+
+
+def parse_lsblk_windows_partitions(json_text: str) -> list[dict]:
+    """Extract NTFS partitions from `lsblk -J` output (nested children ok)."""
+    try:
+        data = json.loads(json_text)
+    except (ValueError, TypeError):
+        return []
+    found: list[dict] = []
+
+    def walk(devices) -> None:
+        for dev in devices or []:
+            if not isinstance(dev, dict):
+                continue
+            fstype = str(dev.get("fstype") or "").lower()
+            if fstype in ("ntfs", "ntfs3"):
+                mount = dev.get("mountpoint")
+                if not mount:
+                    mounts = dev.get("mountpoints") or []
+                    mount = next((m for m in mounts if m), None)
+                found.append({
+                    "name": dev.get("name") or "",
+                    "path": dev.get("path") or (f"/dev/{dev.get('name')}" if dev.get("name") else ""),
+                    "size": dev.get("size") or "",
+                    "label": dev.get("label") or "",
+                    "fstype": fstype,
+                    "mountpoint": mount,
+                })
+            walk(dev.get("children"))
+
+    walk(data.get("blockdevices") if isinstance(data, dict) else [])
+    return found
+
+
+def find_windows_user_dirs(mount_root: Path) -> list[Path]:
+    """User profile dirs under <mount>/Users, excluding system profiles."""
+    users_root = None
+    for name in ("Users", "users"):
+        candidate = Path(mount_root) / name
+        if candidate.is_dir():
+            users_root = candidate
+            break
+    if users_root is None:
+        return []
+    result = []
+    for entry in sorted(users_root.iterdir(), key=lambda e: e.name.lower()):
+        if not entry.is_dir() or entry.is_symlink():
+            continue
+        if entry.name.lower() in _WINDOWS_SYSTEM_USERS:
+            continue
+        result.append(entry)
+    return result
+
+
+def unique_destination(dest: Path, planned: set[Path] | None = None) -> Path:
+    """Never-overwrite destination: suffix ' (from Windows)', then numbered."""
+    planned = planned if planned is not None else set()
+    if not dest.exists() and dest not in planned:
+        return dest
+    candidate = dest.with_name(f"{dest.stem} (from Windows){dest.suffix}")
+    counter = 2
+    while candidate.exists() or candidate in planned:
+        candidate = dest.with_name(f"{dest.stem} (from Windows {counter}){dest.suffix}")
+        counter += 1
+    return candidate
+
+
+def plan_migration_copies(
+    user_dir: Path,
+    dest_home: Path,
+    folders: list[str] | None = None,
+) -> list[tuple[Path, Path]]:
+    """Plan (src, dst) file copies; conflicts get a suffix, nothing overwritten."""
+    plan: list[tuple[Path, Path]] = []
+    planned: set[Path] = set()
+    for folder in folders or MIGRATION_FOLDERS:
+        src_root = Path(user_dir) / folder
+        if not src_root.is_dir():
+            continue
+        for src in sorted(src_root.rglob("*")):
+            if src.is_symlink() or not src.is_file():
+                continue
+            rel = src.relative_to(src_root)
+            dst = unique_destination(Path(dest_home) / folder / rel, planned)
+            planned.add(dst)
+            plan.append((src, dst))
+    return plan
+
+
+def find_bookmark_files(user_dir: Path) -> list[tuple[str, Path]]:
+    """(browser, path) for Chrome/Edge Bookmarks and Firefox places/bookmarks."""
+    user_dir = Path(user_dir)
+    found: list[tuple[str, Path]] = []
+    chromium = [
+        ("Chrome", user_dir / "AppData/Local/Google/Chrome/User Data"),
+        ("Edge", user_dir / "AppData/Local/Microsoft/Edge/User Data"),
+    ]
+    for browser, root in chromium:
+        if not root.is_dir():
+            continue
+        for profile in sorted(root.iterdir(), key=lambda e: e.name.lower()):
+            bookmarks = profile / "Bookmarks"
+            if profile.is_dir() and bookmarks.is_file():
+                found.append((f"{browser}-{profile.name}", bookmarks))
+    profiles = user_dir / "AppData/Roaming/Mozilla/Firefox/Profiles"
+    if profiles.is_dir():
+        for profile in sorted(profiles.iterdir(), key=lambda e: e.name.lower()):
+            if not profile.is_dir():
+                continue
+            for name in ("places.sqlite", "bookmarks.html"):
+                candidate = profile / name
+                if candidate.is_file():
+                    found.append((f"Firefox-{profile.name}", candidate))
+    return found
+
+
+def plan_bookmark_copies(user_dir: Path, dest_home: Path) -> list[tuple[Path, Path]]:
+    """Bookmarks land in ~/Documents/N3xOS-Imported-Bookmarks (profiles untouched)."""
+    dest_dir = Path(dest_home) / "Documents" / "N3xOS-Imported-Bookmarks"
+    plan: list[tuple[Path, Path]] = []
+    planned: set[Path] = set()
+    for browser, src in find_bookmark_files(user_dir):
+        safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in browser)
+        dst = unique_destination(dest_dir / f"{safe}-{src.name}", planned)
+        planned.add(dst)
+        plan.append((src, dst))
+    return plan
+
+
+def execute_copy_plan(plan, cancel_event=None, progress=None) -> dict:
+    """Copy a plan, checking cancel between files; never overwrites."""
+    copied = 0
+    errors: list[str] = []
+    total = len(plan)
+    for index, (src, dst) in enumerate(plan):
+        if cancel_event is not None and cancel_event.is_set():
+            return {"copied": copied, "total": total, "errors": errors, "cancelled": True}
+        try:
+            final_dst = unique_destination(dst) if dst.exists() else dst
+            final_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, final_dst)
+            copied += 1
+        except OSError as exc:
+            errors.append(f"{src}: {exc}")
+        if progress is not None:
+            progress(index + 1, total, str(src))
+    return {"copied": copied, "total": total, "errors": errors, "cancelled": False}
+
+
+class MigrationWorker(QObject):
+    """Runs execute_copy_plan off the UI thread; cancel via shared Event."""
+
+    log = pyqtSignal(str)
+    progress = pyqtSignal(int, int)
+    finished = pyqtSignal(object)
+
+    def __init__(self, plan, cancel_event) -> None:
+        super().__init__()
+        self._plan = plan
+        self._cancel = cancel_event
+
+    def run(self) -> None:
+        def _progress(done, total, src):
+            self.progress.emit(done, total)
+            if done == total or done % 25 == 0:
+                self.log.emit(f"Copied {done}/{total} files...")
+
+        result = execute_copy_plan(self._plan, self._cancel, _progress)
+        self.finished.emit(result)
+
+
 class FlatpakStatusWorker(QObject):
     """Runs `flatpak list` off the UI thread; result arrives via signal."""
 
@@ -449,6 +628,11 @@ class N3xOSWelcomeWindow(QMainWindow):
         self.installed_flatpaks: set[str] = set()
         self._flatpak_thread: QThread | None = None
         self._flatpak_worker: FlatpakStatusWorker | None = None
+        self._migration_partitions: list[dict] = []
+        self._migration_users: list[Path] = []
+        self._migration_thread: QThread | None = None
+        self._migration_worker: MigrationWorker | None = None
+        self._migration_cancel = threading.Event()
 
         self.setStyleSheet(build_stylesheet())
         self._build_ui(logo_path)
@@ -502,6 +686,7 @@ class N3xOSWelcomeWindow(QMainWindow):
             "App Center",
             "Drivers & Gaming",
             "Backups & Safety",
+            "Move from Windows",
             "Windows Guide",
         ]
         self.nav_buttons: list[QPushButton] = []
@@ -528,6 +713,7 @@ class N3xOSWelcomeWindow(QMainWindow):
         self.stack.addWidget(self._wrap_scroll(self._build_app_center_page()))
         self.stack.addWidget(self._wrap_scroll(self._build_gaming_page()))
         self.stack.addWidget(self._wrap_scroll(self._build_safety_page()))
+        self.stack.addWidget(self._wrap_scroll(self._build_migration_page()))
         self.stack.addWidget(self._wrap_scroll(self._build_guide_page()))
         body_layout.addWidget(self.stack, 1)
 
@@ -654,7 +840,7 @@ class N3xOSWelcomeWindow(QMainWindow):
         c3, l3 = self._make_card("Windows Shortcuts & Tips", "See familiar keyboard shortcuts and where your favorite Windows tools live.")
         b3 = QPushButton("View Windows Guide")
         b3.setObjectName("SecondaryBtn")
-        b3.clicked.connect(lambda: self._switch_page(5))
+        b3.clicked.connect(lambda: self._switch_page(6))
         l3.addWidget(b3)
         grid.addWidget(c3, 0, 2)
 
@@ -871,6 +1057,234 @@ class N3xOSWelcomeWindow(QMainWindow):
         layout.addStretch()
         return page
 
+    def _build_migration_page(self) -> QWidget:
+        page, layout = self._page_container(
+            "Move from Windows",
+            "Copy your files and browser bookmarks from a Windows drive. "
+            "N3xOS only reads the Windows drive (read-only) — it never writes to or deletes anything on it, "
+            "and existing files here are never overwritten.",
+        )
+
+        detect_card, detect_layout = self._make_card(
+            "1. Find your Windows drive",
+            "Detect NTFS (Windows) partitions, then mount one read-only when you are ready. "
+            "Nothing is mounted automatically.",
+        )
+        self.migration_partition_combo = QComboBox()
+        detect_layout.addWidget(self.migration_partition_combo)
+        detect_row = QHBoxLayout()
+        detect_btn = QPushButton("Detect Windows Partitions")
+        detect_btn.setObjectName("PrimaryBtn")
+        detect_btn.clicked.connect(self._detect_windows_partitions)
+        mount_btn = QPushButton("Mount Selected (Read-Only)")
+        mount_btn.setObjectName("SecondaryBtn")
+        mount_btn.clicked.connect(self._mount_selected_partition)
+        folder_btn = QPushButton("Use a Folder Instead...")
+        folder_btn.setObjectName("SecondaryBtn")
+        folder_btn.clicked.connect(self._choose_migration_folder)
+        detect_row.addWidget(detect_btn)
+        detect_row.addWidget(mount_btn)
+        detect_row.addWidget(folder_btn)
+        detect_row.addStretch()
+        detect_layout.addLayout(detect_row)
+        layout.addWidget(detect_card)
+
+        copy_card, copy_layout = self._make_card(
+            "2. Choose what to copy",
+            "Documents, Pictures, Desktop, Music and Videos go to the same folders in your home. "
+            "Bookmarks are copied to Documents/N3xOS-Imported-Bookmarks for you to import — browser profiles are not touched.",
+        )
+        self.migration_user_combo = QComboBox()
+        copy_layout.addWidget(self.migration_user_combo)
+        self.migration_folder_checks: dict[str, QCheckBox] = {}
+        check_row = QHBoxLayout()
+        for folder in MIGRATION_FOLDERS:
+            chk = QCheckBox(folder)
+            chk.setChecked(True)
+            self.migration_folder_checks[folder] = chk
+            check_row.addWidget(chk)
+        self.migration_bookmarks_chk = QCheckBox("Browser bookmarks")
+        self.migration_bookmarks_chk.setChecked(True)
+        check_row.addWidget(self.migration_bookmarks_chk)
+        check_row.addStretch()
+        copy_layout.addLayout(check_row)
+        copy_row = QHBoxLayout()
+        self.migration_copy_btn = QPushButton("Copy My Files")
+        self.migration_copy_btn.setObjectName("PrimaryBtn")
+        self.migration_copy_btn.clicked.connect(self._start_migration)
+        self.migration_cancel_btn = QPushButton("Cancel")
+        self.migration_cancel_btn.setObjectName("SecondaryBtn")
+        self.migration_cancel_btn.setEnabled(False)
+        self.migration_cancel_btn.clicked.connect(lambda: self._migration_cancel.set())
+        copy_row.addWidget(self.migration_copy_btn)
+        copy_row.addWidget(self.migration_cancel_btn)
+        copy_row.addStretch()
+        copy_layout.addLayout(copy_row)
+        self.migration_progress = QProgressBar()
+        self.migration_progress.setValue(0)
+        copy_layout.addWidget(self.migration_progress)
+        self.migration_log = QPlainTextEdit()
+        self.migration_log.setObjectName("LogBox")
+        self.migration_log.setReadOnly(True)
+        self.migration_log.setMaximumHeight(140)
+        self.migration_log.setPlaceholderText("Migration progress will appear here...")
+        copy_layout.addWidget(self.migration_log)
+        layout.addWidget(copy_card)
+
+        cloud_card, cloud_layout = self._make_card(
+            "Your cloud files",
+            "Google Drive opens in Dolphin (add your Google account first in System Settings > Online Accounts; "
+            "if Google refuses the sign-in, use Drive on the web). OneDrive has no official Linux app, so it opens on the web.",
+        )
+        cloud_row = QHBoxLayout()
+        drive_btn = QPushButton("Google Drive in Dolphin")
+        drive_btn.setObjectName("PrimaryBtn")
+        drive_btn.clicked.connect(lambda: self._launch_detached(["dolphin", "gdrive:/"], "Google Drive"))
+        drive_web_btn = QPushButton("Google Drive (web)")
+        drive_web_btn.setObjectName("SecondaryBtn")
+        drive_web_btn.clicked.connect(lambda: self._launch_detached(["xdg-open", "https://drive.google.com/"], "Google Drive (web)"))
+        onedrive_btn = QPushButton("OneDrive (web)")
+        onedrive_btn.setObjectName("SecondaryBtn")
+        onedrive_btn.clicked.connect(lambda: self._launch_detached(["xdg-open", "https://onedrive.live.com/"], "OneDrive (web)"))
+        cloud_row.addWidget(drive_btn)
+        cloud_row.addWidget(drive_web_btn)
+        cloud_row.addWidget(onedrive_btn)
+        cloud_row.addStretch()
+        cloud_layout.addLayout(cloud_row)
+        layout.addWidget(cloud_card)
+        layout.addStretch()
+        return page
+
+    def _migration_log(self, message: str) -> None:
+        self.migration_log.appendPlainText(message)
+
+    def _detect_windows_partitions(self) -> None:
+        lsblk = shutil.which("lsblk")
+        if not lsblk:
+            self._migration_log("lsblk is not available in this environment.")
+            return
+        try:
+            proc = subprocess.run(
+                [lsblk, "-J", "-o", "NAME,PATH,SIZE,LABEL,FSTYPE,MOUNTPOINT,TYPE"],
+                capture_output=True, text=True, timeout=10,
+            )
+            self._migration_partitions = parse_lsblk_windows_partitions(proc.stdout)
+        except Exception as exc:
+            self._migration_log(f"Detection failed: {exc}")
+            return
+        self.migration_partition_combo.clear()
+        for part in self._migration_partitions:
+            label = part["label"] or "Windows"
+            mounted = f" — mounted at {part['mountpoint']}" if part["mountpoint"] else ""
+            self.migration_partition_combo.addItem(
+                f"{label} ({part['path']}, {part['size']}){mounted}"
+            )
+        if self._migration_partitions:
+            self._migration_log(f"Found {len(self._migration_partitions)} Windows (NTFS) partition(s).")
+            first_mounted = next((p for p in self._migration_partitions if p["mountpoint"]), None)
+            if first_mounted:
+                self._populate_migration_users(Path(first_mounted["mountpoint"]))
+        else:
+            self._migration_log("No Windows (NTFS) partitions found. Dual-boot or plug in the Windows drive, then detect again.")
+
+    def _mount_selected_partition(self) -> None:
+        idx = self.migration_partition_combo.currentIndex()
+        if idx < 0 or idx >= len(self._migration_partitions):
+            self._migration_log("Detect and select a Windows partition first.")
+            return
+        part = self._migration_partitions[idx]
+        if part["mountpoint"]:
+            self._populate_migration_users(Path(part["mountpoint"]))
+            return
+        udisksctl = shutil.which("udisksctl")
+        if not udisksctl:
+            self._migration_log("udisksctl is not available; mount the drive in Dolphin, then detect again.")
+            return
+        try:
+            proc = subprocess.run(
+                [udisksctl, "mount", "-b", part["path"], "--options", "ro"],
+                capture_output=True, text=True, timeout=60,
+            )
+        except Exception as exc:
+            self._migration_log(f"Mount failed: {exc}")
+            return
+        output = (proc.stdout + proc.stderr).strip()
+        self._migration_log(output or "Mount finished.")
+        mountpoint = None
+        for line in output.splitlines():
+            if " at " in line:
+                mountpoint = line.rsplit(" at ", 1)[1].strip().rstrip(".")
+        if proc.returncode == 0 and mountpoint:
+            part["mountpoint"] = mountpoint
+            self._populate_migration_users(Path(mountpoint))
+        elif proc.returncode != 0:
+            self._migration_log("Could not mount read-only. If Windows Fast Startup/hibernation is on, shut Windows down fully (not Restart) and try again.")
+
+    def _choose_migration_folder(self) -> None:
+        chosen = QFileDialog.getExistingDirectory(self, "Select the mounted Windows drive")
+        if chosen:
+            self._populate_migration_users(Path(chosen))
+
+    def _populate_migration_users(self, mount_root: Path) -> None:
+        self._migration_users = find_windows_user_dirs(mount_root)
+        self.migration_user_combo.clear()
+        for user_dir in self._migration_users:
+            self.migration_user_combo.addItem(user_dir.name)
+        if self._migration_users:
+            self._migration_log(f"Found Windows user(s): {', '.join(u.name for u in self._migration_users)}")
+        else:
+            self._migration_log(f"No Windows user folders found under {mount_root}/Users.")
+
+    def _start_migration(self) -> None:
+        if self._migration_thread is not None and self._migration_thread.isRunning():
+            return
+        idx = self.migration_user_combo.currentIndex()
+        if idx < 0 or idx >= len(self._migration_users):
+            self._migration_log("Select a Windows user first (detect + mount, or use a folder).")
+            return
+        user_dir = self._migration_users[idx]
+        folders = [name for name, chk in self.migration_folder_checks.items() if chk.isChecked()]
+        plan = plan_migration_copies(user_dir, Path.home(), folders)
+        if self.migration_bookmarks_chk.isChecked():
+            plan += plan_bookmark_copies(user_dir, Path.home())
+        if not plan:
+            self._migration_log("Nothing to copy for the selected folders.")
+            return
+        self._migration_cancel = threading.Event()
+        self.migration_progress.setMaximum(len(plan))
+        self.migration_progress.setValue(0)
+        self.migration_copy_btn.setEnabled(False)
+        self.migration_cancel_btn.setEnabled(True)
+        self._migration_log(f"Copying {len(plan)} file(s) from {user_dir} (read-only source, nothing overwritten)...")
+        thread = QThread(self)
+        worker = MigrationWorker(plan, self._migration_cancel)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.log.connect(self._migration_log)
+        worker.progress.connect(lambda done, total: self.migration_progress.setValue(done))
+        worker.finished.connect(self._on_migration_finished)
+        worker.finished.connect(thread.quit)
+        thread.finished.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+        thread.finished.connect(self._clear_migration_thread)
+        self._migration_thread = thread
+        self._migration_worker = worker
+        thread.start()
+
+    def _clear_migration_thread(self) -> None:
+        self._migration_thread = None
+        self._migration_worker = None
+
+    def _on_migration_finished(self, result: object) -> None:
+        self.migration_copy_btn.setEnabled(True)
+        self.migration_cancel_btn.setEnabled(False)
+        if isinstance(result, dict):
+            state = "cancelled" if result.get("cancelled") else "finished"
+            self._migration_log(f"Migration {state}: copied {result.get('copied')}/{result.get('total')} file(s).")
+            for error in result.get("errors", [])[:10]:
+                self._migration_log(f"Skipped: {error}")
+
+
     def _build_guide_page(self) -> QWidget:
         page, layout = self._page_container(
             "Coming from Windows? Quick Reference",
@@ -1045,6 +1459,11 @@ class N3xOSWelcomeWindow(QMainWindow):
         self._refresh_flatpak_buttons()
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming
+        self._migration_cancel.set()
+        mig_thread = self._migration_thread
+        if mig_thread is not None and mig_thread.isRunning():
+            mig_thread.quit()
+            mig_thread.wait(6000)
         thread = self._flatpak_thread
         if thread is not None and thread.isRunning():
             thread.quit()

@@ -59,7 +59,7 @@ class TestN3xOSWelcome(unittest.TestCase):
     def test_window_pages_and_live_mode(self) -> None:
         os.environ["N3XOS_FORCE_LIVE"] = "1"
         win = nw.N3xOSWelcomeWindow()
-        self.assertEqual(win.stack.count(), 6)
+        self.assertEqual(win.stack.count(), 7)
         for idx in range(win.stack.count()):
             win._switch_page(idx)
             self.assertEqual(win.stack.currentIndex(), idx)
@@ -67,6 +67,83 @@ class TestN3xOSWelcome(unittest.TestCase):
         win.startup_chk.setChecked(False)
         self.assertFalse(nw.load_welcome_config()["show_on_startup"])
         win.close()
+
+
+    def test_parse_lsblk_windows_partitions(self) -> None:
+        payload = json.dumps({"blockdevices": [
+            {"name": "sda", "path": "/dev/sda", "fstype": None, "children": [
+                {"name": "sda1", "path": "/dev/sda1", "size": "512M", "label": "EFI", "fstype": "vfat", "mountpoint": "/boot/efi"},
+                {"name": "sda2", "path": "/dev/sda2", "size": "200G", "label": "Windows", "fstype": "ntfs", "mountpoint": None},
+                {"name": "sda3", "path": "/dev/sda3", "size": "100G", "label": None, "fstype": "ext4", "mountpoint": "/"},
+            ]},
+            {"name": "sdb1", "path": "/dev/sdb1", "size": "50G", "label": "Data", "fstype": "ntfs3", "mountpoints": ["/media/user/Data", None]},
+        ]})
+        parts = nw.parse_lsblk_windows_partitions(payload)
+        self.assertEqual([p["path"] for p in parts], ["/dev/sda2", "/dev/sdb1"])
+        self.assertEqual(parts[0]["label"], "Windows")
+        self.assertIsNone(parts[0]["mountpoint"])
+        self.assertEqual(parts[1]["mountpoint"], "/media/user/Data")
+        self.assertEqual(nw.parse_lsblk_windows_partitions("not json"), [])
+
+    def _fake_windows_tree(self, root: Path) -> Path:
+        user = root / "Users" / "Juan"
+        (user / "Documents" / "sub").mkdir(parents=True)
+        (user / "Documents" / "report.docx").write_text("win report")
+        (user / "Documents" / "sub" / "notes.txt").write_text("notes")
+        (user / "Pictures").mkdir(parents=True)
+        (user / "Pictures" / "photo.jpg").write_bytes(b"jpg")
+        for system_user in ("Public", "Default", "Default User"):
+            (root / "Users" / system_user / "Documents").mkdir(parents=True)
+        chrome = user / "AppData/Local/Google/Chrome/User Data/Default"
+        chrome.mkdir(parents=True)
+        (chrome / "Bookmarks").write_text("{}")
+        edge = user / "AppData/Local/Microsoft/Edge/User Data/Profile 1"
+        edge.mkdir(parents=True)
+        (edge / "Bookmarks").write_text("{}")
+        firefox = user / "AppData/Roaming/Mozilla/Firefox/Profiles/abc.default"
+        firefox.mkdir(parents=True)
+        (firefox / "places.sqlite").write_bytes(b"sqlite")
+        (firefox / "bookmarks.html").write_text("<html></html>")
+        return user
+
+    def test_migration_helpers_and_copy(self) -> None:
+        import threading
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "win"
+            home = Path(tmp) / "home"
+            user = self._fake_windows_tree(root)
+            (home / "Documents").mkdir(parents=True)
+            (home / "Documents" / "report.docx").write_text("existing")
+
+            users = nw.find_windows_user_dirs(root)
+            self.assertEqual([u.name for u in users], ["Juan"])
+
+            plan = nw.plan_migration_copies(user, home)
+            dsts = {str(dst.relative_to(home)) for _src, dst in plan}
+            self.assertIn("Documents/report (from Windows).docx", dsts)
+            self.assertIn("Documents/sub/notes.txt", dsts)
+            self.assertIn("Pictures/photo.jpg", dsts)
+
+            bookmarks = nw.find_bookmark_files(user)
+            self.assertEqual(len(bookmarks), 4)
+            bookmark_plan = nw.plan_bookmark_copies(user, home)
+            for _src, dst in bookmark_plan:
+                self.assertEqual(dst.parent, home / "Documents" / "N3xOS-Imported-Bookmarks")
+
+            result = nw.execute_copy_plan(plan + bookmark_plan, threading.Event())
+            self.assertFalse(result["cancelled"])
+            self.assertEqual(result["copied"], len(plan) + len(bookmark_plan))
+            self.assertEqual((home / "Documents" / "report.docx").read_text(), "existing")
+            self.assertEqual(
+                (home / "Documents" / "report (from Windows).docx").read_text(), "win report"
+            )
+
+            cancel = threading.Event()
+            cancel.set()
+            cancelled = nw.execute_copy_plan(plan, cancel)
+            self.assertTrue(cancelled["cancelled"])
+            self.assertEqual(cancelled["copied"], 0)
 
     def test_layout_switcher_status_and_state(self) -> None:
         switcher = Path("/usr/local/bin/n3xos-layout-switcher")

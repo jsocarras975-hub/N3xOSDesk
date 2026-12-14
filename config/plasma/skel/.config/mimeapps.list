@@ -1,0 +1,11 @@
+[Default Applications]
+application/x-ms-dos-executable=n3xos-exe-handler.desktop
+application/x-msi=n3xos-exe-handler.desktop
+application/x-msdownload=n3xos-exe-handler.desktop
+application/vnd.microsoft.portable-executable=n3xos-exe-handler.desktop
+
+[Added Associations]
+application/x-ms-dos-executable=n3xos-exe-handler.desktop;
+application/x-msi=n3xos-exe-handler.desktop;
+application/x-msdownload=n3xos-exe-handler.desktop;
+application/vnd.microsoft.portable-executable=n3xos-exe-handler.desktop;
