@@ -1,0 +1,293 @@
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:26.04 AS layer-core
+
+ARG UBUNTU_MIRROR=http://archive.ubuntu.com/ubuntu
+ARG N3XOS_VERSION=1.0
+ARG N3XOS_CODENAME=Horizon
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+# 1. Restore full dpkg file installation (docs/man/locales) and configure apt + i386 multiarch + Mozilla repo
+RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes /etc/dpkg/dpkg.cfg.d/excludes.dpkg-tmp \
+    && dpkg --add-architecture i386 \
+    && printf 'Types: deb\nURIs: %s\nSuites: resolute resolute-updates resolute-backports\nComponents: main restricted universe multiverse\nArchitectures: amd64 i386\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n\nTypes: deb\nURIs: http://security.ubuntu.com/ubuntu\nSuites: resolute-security\nComponents: main restricted universe multiverse\nArchitectures: amd64 i386\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "${UBUNTU_MIRROR}" > /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl gpg \
+    && install -d -m 0755 /etc/apt/keyrings \
+    && curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc \
+    && chmod 0644 /etc/apt/keyrings/packages.mozilla.org.asc \
+    && printf 'Types: deb\nURIs: https://packages.mozilla.org/apt\nSuites: mozilla\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/packages.mozilla.org.asc\n' > /etc/apt/sources.list.d/mozilla.sources
+
+COPY config/apt/no-snap.pref /etc/apt/preferences.d/no-snap.pref
+COPY config/apt/mozilla.pref /etc/apt/preferences.d/mozilla.pref
+
+# 2. Layer 1: Core Ubuntu base, kernel, casper + initramfs-tools (co-installed to avoid dracut conflict), networking, bootloaders
+RUN apt-get update && apt-get install -y \
+    initramfs-tools \
+    casper \
+    linux-image-generic \
+    ubuntu-minimal \
+    ubuntu-standard \
+    sudo \
+    locales \
+    tzdata \
+    keyboard-configuration \
+    console-setup \
+    network-manager \
+    systemd-resolved \
+    wpasupplicant \
+    wireless-regdb \
+    rfkill \
+    dbus \
+    polkitd \
+    ufw \
+    wget \
+    os-prober \
+    efibootmgr \
+    grub-efi-amd64-bin \
+    grub-efi-amd64-signed \
+    shim-signed \
+    grub-pc-bin \
+    grub-common \
+    grub2-common \
+    dosfstools \
+    ntfs-3g \
+    exfatprogs \
+    btrfs-progs \
+    parted \
+    gdisk \
+    pciutils \
+    usbutils \
+    systemd-zram-generator \
+    ubuntu-drivers-common \
+    plymouth \
+    plymouth-label \
+    plymouth-themes \
+    firmware-sof-signed
+
+FROM layer-core AS layer-desktop
+
+# 3. Layer 2: KDE Plasma 6 desktop, SDDM, Flatpak/Discover, Audio/BT/Print, Calamares, PyQt6
+RUN apt-get install -y \
+    plasma-desktop \
+    plasma-workspace \
+    plasma-session-wayland \
+    plasma-session-x11 \
+    kwin-wayland \
+    kwin-x11 \
+    xserver-xorg \
+    xwayland \
+    sddm \
+    sddm-theme-breeze \
+    breeze \
+    breeze-gtk-theme \
+    breeze-cursor-theme \
+    plasma-discover \
+    plasma-discover-backend-flatpak \
+    plasma-nm \
+    plasma-pa \
+    plasma-firewall \
+    plasma-systemmonitor \
+    plasma-browser-integration \
+    plasma-widgets-addons \
+    powerdevil \
+    bluedevil \
+    kscreen \
+    systemsettings \
+    kinfocenter \
+    kde-config-gtk-style \
+    kde-config-sddm \
+    kde-config-screenlocker \
+    xdg-desktop-portal-kde \
+    xdg-user-dirs \
+    polkit-kde-agent-1 \
+    dolphin \
+    konsole \
+    kate \
+    ark \
+    kde-spectacle \
+    gwenview \
+    okular \
+    kcalc \
+    kmenuedit \
+    kwalletmanager \
+    print-manager \
+    filelight \
+    partitionmanager \
+    kio-extras \
+    kio-fuse \
+    kio-admin \
+    ffmpegthumbs \
+    kdegraphics-thumbnailers \
+    kdialog \
+    software-properties-qt \
+    pipewire \
+    pipewire-pulse \
+    wireplumber \
+    gstreamer1.0-pipewire \
+    bluez \
+    cups \
+    papirus-icon-theme \
+    qt6-style-kvantum \
+    fonts-inter \
+    fonts-noto-color-emoji \
+    fonts-liberation \
+    fonts-crosextra-carlito \
+    fonts-crosextra-caladea \
+    calamares \
+    qml6-module-qtquick \
+    qml6-module-qtquick-controls \
+    python3-pyqt6 \
+    python3-pyqt6.qtsvg \
+    qt6-wayland \
+    libqt6svg6 \
+    flatpak
+
+FROM layer-desktop AS layer-apps
+
+# 4. Layer 3: Native Firefox (.deb), LibreOffice, VLC, Media Codecs, Timeshift, Windows App & Gaming stack
+RUN apt-get install -y \
+    firefox \
+    libreoffice \
+    libreoffice-kf6 \
+    libreoffice-qt6 \
+    vlc \
+    ffmpeg \
+    libavcodec-extra \
+    gstreamer1.0-libav \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+    gstreamer1.0-plugins-ugly \
+    gstreamer1.0-vaapi \
+    timeshift \
+    wine \
+    wine64 \
+    wine32:i386 \
+    winetricks \
+    gamemode \
+    lutris \
+    steam-installer \
+    mesa-vulkan-drivers \
+    mesa-vulkan-drivers:i386 \
+    vulkan-tools \
+    && flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
+
+FROM layer-apps AS rootfs
+
+# 5. Layer 4: N3xOS Horizon branding, Plasma 6 layouts, Plymouth, Calamares, Welcome app, system defaults
+COPY assets/generated /opt/n3xos-assets
+COPY config /opt/n3xos-config
+COPY apps/n3xos-welcome /opt/n3xos-welcome
+
+RUN set -eux; \
+    # Icons & pixmaps
+    install -d /usr/share/pixmaps \
+               /usr/share/icons/hicolor/scalable/apps \
+               /usr/share/icons/hicolor/256x256/apps \
+               /usr/share/icons/hicolor/128x128/apps \
+               /usr/share/icons/hicolor/64x64/apps; \
+    cp /opt/n3xos-assets/n3xos-logo.svg /usr/share/pixmaps/n3xos-logo.svg; \
+    cp /opt/n3xos-assets/n3xos-start.svg /usr/share/pixmaps/n3xos-start.svg; \
+    cp /opt/n3xos-assets/n3xos-logo-256.png /usr/share/pixmaps/n3xos-logo-256.png; \
+    cp /opt/n3xos-assets/n3xos-logo-128.png /usr/share/pixmaps/n3xos-logo-128.png; \
+    cp /opt/n3xos-assets/n3xos-logo-64.png /usr/share/pixmaps/n3xos-logo-64.png; \
+    cp /opt/n3xos-assets/n3xos-start-64.png /usr/share/pixmaps/n3xos-start-64.png; \
+    cp /opt/n3xos-assets/n3xos-logo.svg /usr/share/icons/hicolor/scalable/apps/n3xos-logo.svg; \
+    cp /opt/n3xos-assets/n3xos-logo-256.png /usr/share/icons/hicolor/256x256/apps/n3xos-logo.png; \
+    cp /opt/n3xos-assets/n3xos-logo-128.png /usr/share/icons/hicolor/128x128/apps/n3xos-logo.png; \
+    cp /opt/n3xos-assets/n3xos-logo-64.png /usr/share/icons/hicolor/64x64/apps/n3xos-logo.png; \
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -f /usr/share/icons/hicolor || true; fi; \
+    \
+    # Wallpapers (Plasma 6 light + dark auto-switch)
+    install -d /usr/share/wallpapers/N3xOSHorizon/contents/images /usr/share/wallpapers/N3xOSHorizon/contents/images_dark; \
+    cp /opt/n3xos-config/plasma/wallpapers/N3xOSHorizon/metadata.json /usr/share/wallpapers/N3xOSHorizon/metadata.json; \
+    cp /opt/n3xos-assets/wallpaper-horizon-light.png /usr/share/wallpapers/N3xOSHorizon/contents/images/1920x1080.png; \
+    cp /opt/n3xos-assets/wallpaper-horizon-dark.png /usr/share/wallpapers/N3xOSHorizon/contents/images_dark/1920x1080.png; \
+    \
+    # Plasma 6 Look-and-Feel + panel layout templates
+    install -d /usr/share/plasma/look-and-feel /usr/share/plasma/layout-templates; \
+    cp -r /opt/n3xos-config/plasma/look-and-feel/org.n3xos.horizon.desktop /usr/share/plasma/look-and-feel/; \
+    cp -r /opt/n3xos-config/plasma/layout-templates/org.n3xos.panel.win11 /usr/share/plasma/layout-templates/; \
+    cp -r /opt/n3xos-config/plasma/layout-templates/org.n3xos.panel.win10 /usr/share/plasma/layout-templates/; \
+    \
+    # Default user skel configs + Desktop icons
+    cp -a /opt/n3xos-config/plasma/skel/. /etc/skel/; \
+    chmod 0755 /etc/skel/Desktop/*.desktop; \
+    \
+    # N3xOS Welcome & layout switcher binaries
+    install -m 0755 /opt/n3xos-config/plasma/scripts/n3xos-layout-switcher /usr/local/bin/n3xos-layout-switcher; \
+    install -m 0755 /opt/n3xos-welcome/n3xos_welcome.py /usr/local/bin/n3xos-welcome; \
+    install -m 0644 /opt/n3xos-welcome/n3xos-welcome.desktop /usr/share/applications/n3xos-welcome.desktop; \
+    \
+    # Calamares configuration & branding
+    rm -rf /etc/calamares && install -d /etc/calamares; \
+    cp -r /opt/n3xos-config/calamares/. /etc/calamares/; \
+    cp /opt/n3xos-assets/calamares-logo.png /etc/calamares/branding/n3xos/calamares-logo.png; \
+    cp /opt/n3xos-assets/calamares-icon.png /etc/calamares/branding/n3xos/calamares-icon.png; \
+    cp /opt/n3xos-assets/calamares-welcome.png /etc/calamares/branding/n3xos/calamares-welcome.png; \
+    \
+    # Plymouth theme
+    install -d /usr/share/plymouth/themes/n3xos; \
+    cp /opt/n3xos-config/plymouth/n3xos.plymouth /usr/share/plymouth/themes/n3xos/n3xos.plymouth; \
+    cp /opt/n3xos-config/plymouth/n3xos.script /usr/share/plymouth/themes/n3xos/n3xos.script; \
+    cp /opt/n3xos-assets/plymouth-logo.png /usr/share/plymouth/themes/n3xos/plymouth-logo.png; \
+    cp /opt/n3xos-assets/spinner-*.png /usr/share/plymouth/themes/n3xos/; \
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth /usr/share/plymouth/themes/n3xos/n3xos.plymouth 200; \
+    update-alternatives --set default.plymouth /usr/share/plymouth/themes/n3xos/n3xos.plymouth; \
+    \
+    # Core OS identity, Casper, zram, sysctl, SDDM, first-boot unit
+    cp /opt/n3xos-config/casper/casper.conf /etc/casper.conf; \
+    cp /opt/n3xos-config/system/os-release /etc/os-release; \
+    cp /opt/n3xos-config/system/os-release /usr/lib/os-release; \
+    cp /opt/n3xos-config/system/lsb-release /etc/lsb-release; \
+    cp /opt/n3xos-config/system/issue /etc/issue; \
+    cp /opt/n3xos-config/system/hostname /etc/hostname || true; \
+    install -d /usr/share/n3xos; \
+    cp /opt/n3xos-config/system/hosts /usr/share/n3xos/hosts; \
+    install -d /etc/systemd; \
+    cp /opt/n3xos-config/system/zram-generator.conf /etc/systemd/zram-generator.conf; \
+    install -d /etc/sysctl.d; \
+    cp /opt/n3xos-config/system/sysctl-n3xos.conf /etc/sysctl.d/90-n3xos.conf; \
+    install -d /etc/sddm.conf.d; \
+    cp /opt/n3xos-config/system/sddm-theme.conf /etc/sddm.conf.d/10-n3xos-theme.conf; \
+    cp /opt/n3xos-config/system/sddm-live-autologin.conf /etc/sddm.conf.d/20-live-autologin.conf; \
+    if [ -d /usr/share/sddm/themes/breeze ]; then cp /opt/n3xos-config/system/sddm-breeze-theme.conf.user /usr/share/sddm/themes/breeze/theme.conf.user; fi; \
+    install -d /usr/local/libexec; \
+    install -m 0755 /opt/n3xos-config/system/n3xos-firstboot.sh /usr/local/libexec/n3xos-firstboot.sh; \
+    install -m 0644 /opt/n3xos-config/system/n3xos-firstboot.service /etc/systemd/system/n3xos-firstboot.service; \
+    \
+    # Locale, initramfs with casper + plymouth, systemd targets
+    sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen; \
+    locale-gen en_US.UTF-8; \
+    update-locale LANG=en_US.UTF-8; \
+    echo "RESUME=none" > /etc/initramfs-tools/conf.d/resume; \
+    KVER="$(ls -1 /lib/modules | head -n1)"; \
+    if ls /boot/initrd.img-* >/dev/null 2>&1; then \
+        update-initramfs -u -k all; \
+    else \
+        update-initramfs -c -k "${KVER}"; \
+    fi; \
+    for svc in NetworkManager bluetooth cups systemd-resolved n3xos-firstboot; do \
+        systemctl enable "${svc}" || true; \
+    done; \
+    if [ -f /usr/lib/systemd/system/sddm.service ]; then \
+        ln -sf /usr/lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service; \
+    elif [ -f /lib/systemd/system/sddm.service ]; then \
+        ln -sf /lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service; \
+    fi; \
+    systemctl set-default graphical.target; \
+    \
+    # Restore universal Ubuntu mirrors for installed end users
+    printf 'Types: deb\nURIs: http://archive.ubuntu.com/ubuntu\nSuites: resolute resolute-updates resolute-backports\nComponents: main restricted universe multiverse\nArchitectures: amd64 i386\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n\nTypes: deb\nURIs: http://security.ubuntu.com/ubuntu\nSuites: resolute-security\nComponents: main restricted universe multiverse\nArchitectures: amd64 i386\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' > /etc/apt/sources.list.d/ubuntu.sources; \
+    \
+    # Purge unused Discover Snap backend (snapd is already pinned out)
+    apt-get purge -y plasma-discover-backend-snap || true; \
+    \
+    # Package manifest & final cleanup
+    dpkg-query -W --showformat='${Package}\t${Version}\n' > /n3xos-filesystem.manifest; \
+    rm -rf /opt/n3xos-assets /opt/n3xos-config /opt/n3xos-welcome; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/* /var/tmp/*; \
+    : > /etc/machine-id

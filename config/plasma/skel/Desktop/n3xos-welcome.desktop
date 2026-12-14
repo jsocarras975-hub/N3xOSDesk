@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=N3xOS Welcome
+GenericName=Setup & Customization
+Comment=Customize look and feel, install apps, and view Windows tips
+Exec=/usr/local/bin/n3xos-welcome
+Icon=n3xos-logo
+Terminal=false
+Categories=System;Utility;
+StartupNotify=true

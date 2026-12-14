@@ -1,0 +1,13 @@
+[Unit]
+Description=N3xOS First Boot Configuration
+After=network-online.target local-fs.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/n3xos/.firstboot-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/n3xos-firstboot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

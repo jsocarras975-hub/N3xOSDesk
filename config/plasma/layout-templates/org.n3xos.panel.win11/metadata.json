@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "N3xOS Project"
+            }
+        ],
+        "Id": "org.n3xos.panel.win11",
+        "License": "MIT",
+        "Name": "N3xOS Windows 11 Centered Taskbar"
+    }
+}

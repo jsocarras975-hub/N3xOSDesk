@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "N3xOS Project"
+            }
+        ],
+        "Category": "Global Themes",
+        "Description": "Windows 11-inspired modern Horizon desktop theme for N3xOS",
+        "Id": "org.n3xos.horizon.desktop",
+        "License": "MIT",
+        "Name": "N3xOS Horizon",
+        "Version": "1.0"
+    }
+}

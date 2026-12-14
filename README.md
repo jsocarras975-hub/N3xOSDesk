@@ -1,0 +1,88 @@
+# N3xOS 1.0 ("Horizon")
+
+**N3xOS** is a friendly, Windows-familiar Linux distribution built on **Ubuntu 26.04 LTS ("Resolute Raccoon")** with **KDE Plasma 6**, designed from the ground up so anyone moving from Windows feels right at home—with **zero terminal required**.
+
+## Highlights
+
+- **Windows 11-Inspired Horizon Desktop (KDE Plasma 6):**
+  - Centered bottom taskbar with custom N3xOS Start button, pinned everyday apps, system tray, clock with date, and bottom-right Peek/Show Desktop strip.
+  - One-click switching between **Windows 11 Centered** and **Windows 10 Classic Left** taskbar, **Light / Dark** Horizon glass themes, accent colors, and **Double-click** (default) or **Single-click** navigation.
+  - Aero Snap window tiling (`ElectricBorderMaximize` / `ElectricBorderTiling`), frosted glass blur, and familiar Windows keyboard shortcuts (`Win` Start Menu, `Win+E` Files, `Win+L` Lock, `Win+D` Desktop, `Win+Shift+S` Screenshot, `Ctrl+Shift+Esc` System Monitor, `Win+Tab` Overview, `Win+R` Run).
+- **Zero-Terminal App Experience (No Snap Bloat):**
+  - `snapd` is pinned out (`Pin-Priority: -10`).
+  - **Discover App Store** comes pre-configured with **Flathub** (`flatpak` backend) for thousands of GUI apps.
+  - **Firefox** installs natively from Mozilla's official `.deb` APT repository.
+- **N3xOS Welcome & Setup Center:**
+  - Custom PyQt6 application launched on first boot to guide users through live desktop customization, one-click Flathub app installs (Bottles, ONLYOFFICE, Brave, Discord, Spotify, OBS Studio, GIMP, VS Code), GPU/Wi-Fi drivers, Timeshift system backups, and a Windows-to-N3xOS quick reference guide.
+- **Windows App & Gaming Ready:**
+  - Pre-installed **Wine** (`wine64` + `wine32:i386`), **Winetricks**, **Steam**, **Lutris**, **Feral GameMode**, **32/64-bit Vulkan Mesa drivers**, full **FFmpeg/GStreamer** media codecs, **LibreOffice**, **VLC**, and **Timeshift**.
+- **Calamares Graphical Installer:**
+  - Branded N3xOS installer with guided disk partitioning, LUKS disk encryption support, `os-prober` Windows dual-boot detection, and automatic live-session cleanup.
+- **Hybrid BIOS + UEFI Bootable ISO:**
+  - Reproducible Docker-based build pipeline requiring zero root mounts or `live-build` fragility.
+
+## Repository Layout
+
+```text
+n3xos/
+├── apps/n3xos-welcome/     # PyQt6 N3xOS Welcome & Setup Center + unit/UI tests
+├── assets/generated/       # Generated logos, Horizon Light/Dark wallpapers, Plymouth frames
+├── config/
+│   ├── apt/                # no-snap pinning & Mozilla APT priority
+│   ├── calamares/          # Calamares 3.3 installer pipeline, modules, QML slideshow
+│   ├── casper/             # Live USB session defaults (user: n3xos)
+│   ├── grub/               # Hybrid ISO GRUB2 menu
+│   ├── plasma/             # Horizon Look-and-Feel, Win11/Win10 panels, skel, layout switcher
+│   ├── plymouth/           # N3xOS Horizon boot splash script & theme descriptor
+│   └── system/             # os-release, zram, sysctl, SDDM, UFW/Flathub firstboot unit
+├── docker/
+│   ├── Dockerfile.rootfs   # Ubuntu 26.04 multi-layer OS rootfs builder
+│   └── Dockerfile.iso-builder # Unprivileged SquashFS + GRUB + xorriso ISO packager
+├── scripts/
+│   ├── generate-assets.py  # Pillow/NumPy brand & wallpaper generator
+│   ├── build-iso.sh        # Top-level ISO build orchestrator
+│   ├── assemble-iso.sh     # Container-side SquashFS & hybrid ISO assembler
+│   └── test-iso-qemu.sh    # Automated UEFI/BIOS QEMU boot smoke tester
+├── Makefile
+└── .github/workflows/build-iso.yml
+```
+
+## Quick Start
+
+### Prerequisites (Ubuntu / Debian Host)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y docker.io python3-pil python3-numpy xorriso qemu-system-x86 ovmf
+```
+
+### Build the Bootable N3xOS ISO
+
+```bash
+./scripts/build-iso.sh
+```
+
+Fast test build (lighter zstd SquashFS compression):
+
+```bash
+SQUASHFS_COMP_LEVEL=3 ./scripts/build-iso.sh
+```
+
+Output ISO and SHA256 checksum are written to `dist/n3xos-1.0-amd64.iso` and `dist/n3xos-1.0-amd64.iso.sha256`.
+
+### Run Automated Tests
+
+```bash
+# Run N3xOS Welcome & layout switcher offscreen UI tests inside the rootfs image
+make test-welcome
+
+# Boot-test the ISO in QEMU (UEFI via OVMF)
+make test-qemu-uefi
+
+# Boot-test the ISO in QEMU (Legacy BIOS)
+make test-qemu-bios
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Built atop Ubuntu 26.04 LTS packages under their respective open-source licenses.

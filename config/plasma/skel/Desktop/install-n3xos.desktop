@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install N3xOS
+GenericName=System Installer
+Comment=Install N3xOS 1.0 (Horizon) to your hard drive
+Exec=pkexec /usr/bin/calamares
+Icon=n3xos-logo
+Terminal=false
+Categories=System;
+StartupNotify=true

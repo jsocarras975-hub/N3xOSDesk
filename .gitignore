@@ -1,0 +1,9 @@
+build/
+dist/*.iso
+dist/*.sha256
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.log
+*.ppm

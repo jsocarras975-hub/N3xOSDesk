@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Live Plasma 6 layout, theme, accent color, and click-mode switcher for N3xOS."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG_DIR = Path.home() / ".config" / "n3xos"
+SETTINGS_FILE = CONFIG_DIR / "settings.json"
+
+DEFAULT_SETTINGS = {
+    "taskbar": "centered",
+    "theme": "light",
+    "accent": "#0078D4",
+    "click": "double",
+}
+
+
+def load_settings() -> dict[str, str]:
+    data = dict(DEFAULT_SETTINGS)
+    if SETTINGS_FILE.exists():
+        try:
+            loaded = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                for k in data:
+                    if isinstance(loaded.get(k), str):
+                        data[k] = loaded[k]
+        except Exception:
+            pass
+    return data
+
+
+def save_settings(data: dict[str, str]) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    SETTINGS_FILE.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def run_cmd(cmd: list[str]) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        return proc.returncode, (proc.stdout + proc.stderr).strip()
+    except Exception as exc:
+        return 1, str(exc)
+
+
+def apply_taskbar(mode: str) -> None:
+    qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
+    if not qdbus:
+        raise RuntimeError("qdbus6/qdbus not found in PATH")
+
+    spacer_left = 'panel.addWidget("org.kde.plasma.panelspacer");\n' if mode == "centered" else ""
+    js = f"""
+var allPanels = panels();
+for (var i = 0; i < allPanels.length; i++) {{
+    if (allPanels[i].location === "bottom") {{
+        allPanels[i].remove();
+    }}
+}}
+var panel = new Panel;
+panel.location = "bottom";
+panel.height = 46;
+panel.floating = false;
+panel.hiding = "none";
+{spacer_left}
+var kickoff = panel.addWidget("org.kde.plasma.kickoff");
+kickoff.currentConfigGroup = ["Shortcuts"];
+kickoff.writeConfig("global", "Alt+F1");
+kickoff.currentConfigGroup = ["General"];
+kickoff.writeConfig("icon", "/usr/share/pixmaps/n3xos-start.svg");
+kickoff.writeConfig("menuLabel", "");
+kickoff.writeConfig("favoritesPortedToKAstats", "true");
+kickoff.writeConfig("favorites", [
+    "firefox.desktop",
+    "org.kde.dolphin.desktop",
+    "org.kde.discover.desktop",
+    "n3xos-welcome.desktop",
+    "libreoffice-writer.desktop",
+    "vlc.desktop",
+    "systemsettings.desktop",
+    "org.kde.konsole.desktop"
+]);
+
+var tasks = panel.addWidget("org.kde.plasma.icontasks");
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "applications:firefox.desktop",
+    "applications:org.kde.discover.desktop",
+    "applications:n3xos-welcome.desktop",
+    "applications:systemsettings.desktop"
+]);
+tasks.writeConfig("groupingStrategy", "1");
+
+panel.addWidget("org.kde.plasma.panelspacer");
+panel.addWidget("org.kde.plasma.systemtray");
+
+var clock = panel.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Appearance"];
+clock.writeConfig("showDate", "true");
+
+panel.addWidget("org.kde.plasma.showdesktop");
+"""
+    rc, out = run_cmd([
+        qdbus,
+        "org.kde.plasmashell",
+        "/PlasmaShell",
+        "org.kde.PlasmaShell.evaluateScript",
+        js,
+    ])
+    if rc != 0:
+        raise RuntimeError(f"Failed to update taskbar via PlasmaShell D-Bus: {out}")
+
+
+def apply_theme(mode: str) -> None:
+    scheme = "BreezeLight" if mode == "light" else "BreezeDark"
+    tool = shutil.which("plasma-apply-colorscheme")
+    if tool:
+        rc, out = run_cmd([tool, scheme])
+        if rc != 0:
+            raise RuntimeError(f"plasma-apply-colorscheme failed: {out}")
+    else:
+        kw = shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")
+        if kw:
+            run_cmd([kw, "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme", scheme])
+
+
+def apply_accent(hex_color: str) -> None:
+    color = hex_color.strip()
+    if not color.startswith("#") or len(color) != 7:
+        raise ValueError(f"Invalid hex color: {hex_color}")
+    r = int(color[1:3], 16)
+    g = int(color[3:5], 16)
+    b = int(color[5:7], 16)
+
+    tool = shutil.which("plasma-apply-colorscheme")
+    if tool:
+        rc, _ = run_cmd([tool, "--accent-color", color])
+        if rc == 0:
+            return
+    kw = shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")
+    if kw:
+        run_cmd([kw, "--file", "kdeglobals", "--group", "General", "--key", "AccentColor", f"{r},{g},{b}"])
+
+
+def apply_click(mode: str) -> None:
+    single = "false" if mode == "double" else "true"
+    kw = shutil.which("kwriteconfig6") or shutil.which("kwriteconfig5")
+    if kw:
+        rc, out = run_cmd([kw, "--file", "kdeglobals", "--group", "KDE", "--key", "SingleClick", single])
+        if rc != 0:
+            raise RuntimeError(f"kwriteconfig6 failed: {out}")
+    qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
+    if qdbus:
+        run_cmd([qdbus, "org.kde.KGlobalSettings", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "2", "0"])
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="N3xOS Plasma 6 live desktop customizer")
+    parser.add_argument("--taskbar", choices=["centered", "left"], help="Windows 11 centered or Windows 10 left taskbar")
+    parser.add_argument("--theme", choices=["light", "dark"], help="Switch between Light and Dark theme")
+    parser.add_argument("--accent", help="Hex accent color, e.g. #0078D4")
+    parser.add_argument("--click", choices=["double", "single"], help="Double-click (Windows) or single-click to open items")
+    parser.add_argument("--status", action="store_true", help="Print current settings JSON and exit")
+    args = parser.parse_args()
+
+    settings = load_settings()
+    if args.status:
+        print(json.dumps(settings, indent=2))
+        return 0
+
+    changed = False
+    try:
+        if args.taskbar:
+            if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+                apply_taskbar(args.taskbar)
+            settings["taskbar"] = args.taskbar
+            changed = True
+        if args.theme:
+            if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+                apply_theme(args.theme)
+            settings["theme"] = args.theme
+            changed = True
+        if args.accent:
+            if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+                apply_accent(args.accent)
+            settings["accent"] = args.accent.upper()
+            changed = True
+        if args.click:
+            apply_click(args.click)
+            settings["click"] = args.click
+            changed = True
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    if changed:
+        save_settings(settings)
+    print(json.dumps(settings))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

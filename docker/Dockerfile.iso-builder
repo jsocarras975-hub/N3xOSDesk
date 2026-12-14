@@ -1,0 +1,24 @@
+FROM ubuntu:26.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    squashfs-tools \
+    xorriso \
+    mtools \
+    dosfstools \
+    grub-pc-bin \
+    grub-efi-amd64-bin \
+    grub-common \
+    grub2-common \
+    tar \
+    gzip \
+    findutils \
+    coreutils \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY scripts/assemble-iso.sh /usr/local/bin/assemble-iso.sh
+RUN chmod +x /usr/local/bin/assemble-iso.sh
+
+ENTRYPOINT ["/usr/local/bin/assemble-iso.sh"]

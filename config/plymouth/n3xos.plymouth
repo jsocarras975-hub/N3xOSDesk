@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=N3xOS Horizon
+Description=N3xOS Windows-friendly Ubuntu boot splash theme
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/n3xos
+ScriptFile=/usr/share/plymouth/themes/n3xos/n3xos.script

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="52%" stop-color="#0078D4"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="tileA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0.90"/>
+    </linearGradient>
+    <linearGradient id="tileB" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#7DD3FC" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="228" height="228" rx="54" fill="url(#bgGrad)"/>
+  <rect x="18" y="18" width="220" height="220" rx="50" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="3"/>
+  <!-- Stylized geometric N3 Fluent quad-ribbon mark -->
+  <path d="M62 184 V72 C62 66 67 62 73 62 H90 C95 62 99 65 102 69 L154 146 V72 C154 66 159 62 165 62 H184 C190 62 194 66 194 72 V184 C194 190 190 194 184 194 H167 C162 194 158 191 155 187 L102 110 V184 C102 190 98 194 92 194 H73 C67 194 62 190 62 184 Z" fill="url(#tileA)"/>
+  <circle cx="174" cy="82" r="14" fill="url(#tileB)"/>
+</svg>

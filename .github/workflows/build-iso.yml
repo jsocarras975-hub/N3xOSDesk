@@ -1,0 +1,55 @@
+name: Build N3xOS ISO
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python and asset dependencies
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install asset generator & QEMU verification tools
+        run: |
+          pip install pillow numpy
+          sudo apt-get update
+          sudo apt-get install -y xorriso
+
+      - name: Generate N3xOS Horizon branding assets
+        run: python3 scripts/generate-assets.py
+
+      - name: Syntax-check scripts and Python sources
+        run: |
+          bash -n scripts/build-iso.sh scripts/assemble-iso.sh scripts/test-iso-qemu.sh config/system/n3xos-firstboot.sh
+          python3 -m py_compile apps/n3xos-welcome/n3xos_welcome.py apps/n3xos-welcome/test_welcome.py config/plasma/scripts/n3xos-layout-switcher
+
+      - name: Build N3xOS ISO
+        env:
+          SQUASHFS_COMP_LEVEL: "6"
+        run: ./scripts/build-iso.sh
+
+      - name: Run N3xOS Welcome app unit & UI tests inside rootfs
+        run: make test-welcome
+
+      - name: Verify hybrid ISO El Torito boot tables
+        run: |
+          xorriso -indev dist/n3xos-1.0-amd64.iso -report_el_torito plain -report_system_area plain
+          sha256sum -c dist/n3xos-1.0-amd64.iso.sha256
+
+      - name: Upload ISO checksum & manifest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: n3xos-1.0-amd64-build-metadata
+          path: |
+            dist/n3xos-1.0-amd64.iso.sha256
+            assets/generated/n3xos-logo.svg

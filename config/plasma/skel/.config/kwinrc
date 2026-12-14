@@ -1,0 +1,16 @@
+[ModifierOnlyShortcuts]
+Meta=org.kde.plasmashell,/PlasmaShell,org.kde.PlasmaShell,activateLauncherMenu
+
+[Plugins]
+blurEnabled=true
+contrastEnabled=true
+slideEnabled=true
+
+[Windows]
+BorderlessMaximizedWindows=false
+ElectricBorderMaximize=true
+ElectricBorderTiling=true
+
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze

@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "N3xOS Project"
+            }
+        ],
+        "Id": "N3xOSHorizon",
+        "License": "MIT",
+        "Name": "N3xOS Horizon"
+    }
+}

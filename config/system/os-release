@@ -1,0 +1,14 @@
+PRETTY_NAME="N3xOS 1.0 (Horizon)"
+NAME="N3xOS"
+VERSION_ID="1.0"
+VERSION="1.0 (Horizon)"
+VERSION_CODENAME=horizon
+ID=n3xos
+ID_LIKE="ubuntu debian"
+HOME_URL="https://github.com/n3xos/n3xos"
+SUPPORT_URL="https://github.com/n3xos/n3xos/issues"
+BUG_REPORT_URL="https://github.com/n3xos/n3xos/issues"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=resolute
+LOGO=n3xos-logo
+ANSI_COLOR="0;36"

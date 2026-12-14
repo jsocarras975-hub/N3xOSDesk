@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=N3xOS Welcome
+Comment=Guided setup and customization center for N3xOS
+Exec=/usr/local/bin/n3xos-welcome --autostart
+Icon=n3xos-logo
+Terminal=false
+Categories=System;Utility;
+X-KDE-Autostart-enabled=true
+OnlyShowIn=KDE;

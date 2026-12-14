@@ -1,0 +1,7 @@
+[General]
+BrowseThroughArchives=true
+ShowFullPath=false
+Version=202
+
+[PreviewSettings]
+Plugins=ffmpegthumbs,imagethumbnail,jpegthumbnail,svgthumbnail,windowsexethumbnail
