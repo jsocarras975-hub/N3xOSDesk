@@ -11,7 +11,7 @@ assets:
 	fi
 
 iso:
-	SQUASHFS_COMP_LEVEL=$(SQUASHFS_COMP_LEVEL) N3XOS_VERSION=$(N3XOS_VERSION) ./scripts/build-iso.sh
+	SQUASHFS_COMP_LEVEL=$(SQUASHFS_COMP_LEVEL) N3XOS_VERSION=$(N3XOS_VERSION) bash ./scripts/build-iso.sh
 
 test-welcome:
 	docker run --rm -e QT_QPA_PLATFORM=offscreen \
@@ -20,10 +20,10 @@ test-welcome:
 		python3 /test-app/test_welcome.py
 
 test-qemu-uefi:
-	./scripts/test-iso-qemu.sh --mode uefi
+	bash ./scripts/test-iso-qemu.sh --mode uefi
 
 test-qemu-bios:
-	./scripts/test-iso-qemu.sh --mode bios
+	bash ./scripts/test-iso-qemu.sh --mode bios
 
 clean:
 	rm -rf build dist/*.iso dist/*.sha256

@@ -39,7 +39,7 @@ jobs:
       - name: Build N3xOS ISO
         env:
           SQUASHFS_COMP_LEVEL: "6"
-        run: ./scripts/build-iso.sh
+        run: bash ./scripts/build-iso.sh
 
       - name: Run N3xOS Welcome app unit & UI tests inside rootfs
         run: make test-welcome
@@ -53,10 +53,10 @@ jobs:
       # An ISO that builds but does not boot is not a release. Both firmware
       # paths must reach casper + systemd in QEMU before this job passes.
       - name: Boot-test ISO in QEMU (UEFI)
-        run: ./scripts/test-iso-qemu.sh --mode uefi --timeout 600 --ram 4096
+        run: bash ./scripts/test-iso-qemu.sh --mode uefi --timeout 600 --ram 4096
 
       - name: Boot-test ISO in QEMU (Legacy BIOS)
-        run: ./scripts/test-iso-qemu.sh --mode bios --timeout 600 --ram 4096
+        run: bash ./scripts/test-iso-qemu.sh --mode bios --timeout 600 --ram 4096
 
       - name: Upload QEMU boot logs & screendumps
         if: always()
