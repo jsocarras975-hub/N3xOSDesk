@@ -54,10 +54,9 @@ jobs:
             cat /usr/share/n3xos/flavor
             test "$(cat /usr/share/n3xos/flavor)" = "lite"
             # dpkg-query -W takes a glob (vlc matches vlc-data etc. from
-            # the Phonon backend), so match the exact package name.
+            # the Phonon backend); -s is exact-name, check its Status.
             installed() {
-              dpkg-query -W --showformat="${Package} ${db:Status-Status}\n" "$1" 2>/dev/null \
-                | grep -qx "$1 installed"
+              dpkg-query -s "$1" 2>/dev/null | grep -q "^Status: install ok installed$"
             }
             for pkg in libreoffice vlc wine steam-installer lutris gamemode mangohud gamescope; do
               if installed "$pkg"; then
