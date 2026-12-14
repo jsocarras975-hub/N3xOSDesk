@@ -129,7 +129,7 @@ for _ in $(seq 1 90); do
     fi
     # GRUB no longer mirrors its menu to serial; if the kernel is already
     # logging, the menu timed out and auto-booted the default entry.
-    if [[ -f "${SERIAL_LOG}" ]] && grep -qE "Linux version [0-9]+\." "${SERIAL_LOG}" 2>/dev/null; then
+    if [[ -f "${SERIAL_LOG}" ]] && grep -qE "Linux version [0-9]+\.|systemd\[1\]:|n3xos login:" "${SERIAL_LOG}" 2>/dev/null; then
         AUTO_BOOTED=1
         break
     fi
@@ -162,10 +162,14 @@ while true; do
     NOW_TS=$(date +%s)
     ELAPSED=$((NOW_TS - START_TS))
     if [[ -f "${SERIAL_LOG}" ]]; then
-        if grep -qE "Linux version [0-9]+\." "${SERIAL_LOG}" 2>/dev/null; then
+        # The default entry boots with `quiet`, which suppresses the early
+        # kernel printk lines ("Linux version", overlay/casper) on serial.
+        # systemd starting, the firstboot unit, and the live login prompt
+        # are equally strong evidence the kernel + live session came up.
+        if grep -qE "Linux version [0-9]+\.|systemd\[1\]: systemd" "${SERIAL_LOG}" 2>/dev/null; then
             FOUND_LINUX=1
         fi
-        if grep -qiE "casper|squashfs|overlay|live-boot" "${SERIAL_LOG}" 2>/dev/null; then
+        if grep -qiE "casper|squashfs|overlay|live-boot|n3xos-firstboot|n3xos login:" "${SERIAL_LOG}" 2>/dev/null; then
             FOUND_CASPER=1
         fi
         if grep -qiE "systemd\[1\]:|Started .*User Manager|Reached target|Display Manager" "${SERIAL_LOG}" 2>/dev/null; then
