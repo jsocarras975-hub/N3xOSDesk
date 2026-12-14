@@ -129,7 +129,7 @@ for _ in $(seq 1 90); do
     fi
     # GRUB no longer mirrors its menu to serial; if the kernel is already
     # logging, the menu timed out and auto-booted the default entry.
-    if [[ -f "${SERIAL_LOG}" ]] && grep -qE "Linux version [0-9]+\.|systemd\[1\]:|n3xos login:" "${SERIAL_LOG}" 2>/dev/null; then
+    if [[ -f "${SERIAL_LOG}" ]] && grep -qE "Linux version [0-9]+\.|systemd\[1\]:|Reached target|n3xos login:" "${SERIAL_LOG}" 2>/dev/null; then
         AUTO_BOOTED=1
         break
     fi
@@ -177,7 +177,10 @@ while true; do
         fi
     fi
 
-    if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
+    # Kernel printk is quiet-suppressed on the default entry, so
+    # casper/live + systemd + a rendered frame are the pass markers;
+    # FOUND_LINUX is reported for information only.
+    if [[ "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 ]]; then
         # Give the display manager / Plymouth time to put a real frame on
         # screen so the screendump check below means something.
         sleep 15
@@ -254,7 +257,7 @@ if [[ -f "${SERIAL_LOG}" ]]; then
     tail -n 30 "${SERIAL_LOG}" || true
 fi
 
-if [[ "${FOUND_LINUX}" -eq 1 && "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 && "${FOUND_FRAME}" -eq 1 ]]; then
+if [[ "${FOUND_CASPER}" -eq 1 && "${FOUND_SYSTEMD}" -eq 1 && "${FOUND_FRAME}" -eq 1 ]]; then
     echo "==> PASS: N3xOS ISO booted cleanly in QEMU (${MODE})!"
     exit 0
 else
