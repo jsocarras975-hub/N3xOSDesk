@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import io
 import math
 from pathlib import Path
 import numpy as np
@@ -10,6 +11,22 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "generated"
+
+
+def save_if_changed(img: Image.Image, path: Path, **kwargs) -> None:
+    """Write PNG only when bytes differ, so rebuilding does not dirty the
+    tree with identical generated assets (PNG encoding is deterministic
+    for a given Pillow version; a real pixel/encoder change still writes)."""
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", **kwargs)
+    data = buf.getvalue()
+    if not path.exists() or path.read_bytes() != data:
+        path.write_bytes(data)
+
+
+def write_text_if_changed(path: Path, text: str) -> None:
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8")
 
 LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
@@ -244,7 +261,7 @@ def make_spinner_frames(count: int = 36, size: int = 48) -> None:
             width=stroke,
         )
         frame = img.resize((size, size), Image.Resampling.LANCZOS)
-        frame.save(OUT / f"spinner-{idx:02d}.png")
+        save_if_changed(frame, OUT / f"spinner-{idx:02d}.png")
 
 
 def make_calamares_welcome(logo: Image.Image) -> Image.Image:
@@ -259,28 +276,28 @@ def make_calamares_welcome(logo: Image.Image) -> Image.Image:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "n3xos-logo.svg").write_text(LOGO_SVG, encoding="utf-8")
-    (OUT / "n3xos-start.svg").write_text(START_SVG, encoding="utf-8")
+    write_text_if_changed(OUT / "n3xos-logo.svg", LOGO_SVG)
+    write_text_if_changed(OUT / "n3xos-start.svg", START_SVG)
 
     logo256 = draw_logo_png(256)
-    logo256.save(OUT / "n3xos-logo-256.png")
-    logo256.resize((128, 128), Image.Resampling.LANCZOS).save(OUT / "n3xos-logo-128.png")
-    logo256.resize((64, 64), Image.Resampling.LANCZOS).save(OUT / "n3xos-logo-64.png")
-    logo256.resize((160, 160), Image.Resampling.LANCZOS).save(OUT / "plymouth-logo.png")
-    logo256.resize((128, 128), Image.Resampling.LANCZOS).save(OUT / "calamares-logo.png")
-    logo256.resize((64, 64), Image.Resampling.LANCZOS).save(OUT / "calamares-icon.png")
+    save_if_changed(logo256, OUT / "n3xos-logo-256.png")
+    save_if_changed(logo256.resize((128, 128), Image.Resampling.LANCZOS), OUT / "n3xos-logo-128.png")
+    save_if_changed(logo256.resize((64, 64), Image.Resampling.LANCZOS), OUT / "n3xos-logo-64.png")
+    save_if_changed(logo256.resize((160, 160), Image.Resampling.LANCZOS), OUT / "plymouth-logo.png")
+    save_if_changed(logo256.resize((128, 128), Image.Resampling.LANCZOS), OUT / "calamares-logo.png")
+    save_if_changed(logo256.resize((64, 64), Image.Resampling.LANCZOS), OUT / "calamares-icon.png")
 
     start64 = draw_start_png(64)
-    start64.save(OUT / "n3xos-start-64.png")
+    save_if_changed(start64, OUT / "n3xos-start-64.png")
 
     light_wp = make_horizon_wallpaper(1920, 1080, dark=False)
-    light_wp.save(OUT / "wallpaper-horizon-light.png", optimize=True)
+    save_if_changed(light_wp, OUT / "wallpaper-horizon-light.png", optimize=True)
 
     dark_wp = make_horizon_wallpaper(1920, 1080, dark=True)
-    dark_wp.save(OUT / "wallpaper-horizon-dark.png", optimize=True)
+    save_if_changed(dark_wp, OUT / "wallpaper-horizon-dark.png", optimize=True)
 
     make_spinner_frames(36, 48)
-    make_calamares_welcome(logo256).save(OUT / "calamares-welcome.png", optimize=True)
+    save_if_changed(make_calamares_welcome(logo256), OUT / "calamares-welcome.png", optimize=True)
 
     print(f"Generated N3xOS Horizon assets in {OUT}")
 

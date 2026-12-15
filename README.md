@@ -7,7 +7,7 @@
 - **Windows 11-Inspired Horizon Desktop (KDE Plasma 6):**
   - Centered bottom taskbar with custom N3xOS Start button, pinned everyday apps, system tray, clock with date, and bottom-right Peek/Show Desktop strip.
   - One-click switching between **Windows 11 Centered** and **Windows 10 Classic Left** taskbar, **Light / Dark** Horizon glass themes, accent colors, and **Double-click** (default) or **Single-click** navigation.
-  - Aero Snap window tiling (`ElectricBorderMaximize` / `ElectricBorderTiling`), frosted glass blur, and familiar Windows keyboard shortcuts (`Win` Start Menu, `Win+E` Files, `Win+L` Lock, `Win+D` Desktop, `Win+Shift+S` Screenshot, `Ctrl+Shift+Esc` System Monitor, `Win+Tab` Overview, `Win+R` Run).
+  - Aero Snap-style window tiling (`ElectricBorderMaximize` / `ElectricBorderTiling`), frosted glass blur, and familiar Windows keyboard shortcuts (`Win` Start Menu, `Win+E` Files, `Win+L` Lock, `Win+D` Desktop, `Win+Shift+S` Screenshot, `Ctrl+Shift+Esc` System Monitor, `Win+Tab` Overview, `Win+R` Run) are configured in the shipped Plasma defaults. CI proves the ISO boots to the live desktop; first-run layout/shortcut/wallpaper behavior on real hardware is verified with [docs/HARDWARE-TEST.md](docs/HARDWARE-TEST.md), so treat any shortcut that does not fire on your machine as a bug to report, not a promise already proven.
 - **Zero-Terminal App Experience (No Snap Bloat):**
   - `snapd` is pinned out (`Pin-Priority: -10`).
   - **Discover App Store** comes pre-configured with **Flathub** (`flatpak` backend) for thousands of GUI apps.
@@ -110,7 +110,11 @@ Builds track the current Ubuntu 26.04 package archive at build time and are not 
 ### Run Automated Tests
 
 ```bash
+# Fast config validation tests (Calamares/desktop/GRUB/firstboot/assembler; needs PyYAML)
+make test-config
+
 # Run N3xOS Welcome & layout switcher offscreen UI tests inside the rootfs image
+# (builds the rootfs image first if needed)
 make test-welcome
 
 # Boot-test the ISO in QEMU (UEFI via OVMF)
@@ -141,4 +145,4 @@ together and verify against `SHA256SUMS` before writing it to a USB drive.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Built atop Ubuntu 26.04 LTS packages under their respective open-source licenses.
+MIT — see [LICENSE](LICENSE) for the N3xOSDesk code in this repository. The ISO also redistributes third-party software (Ubuntu packages, Firefox, Steam installer, media codecs, and more) under their own licenses — see [NOTICES.md](NOTICES.md).

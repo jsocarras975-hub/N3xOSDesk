@@ -24,9 +24,13 @@ jobs:
 
       - name: Install asset generator & QEMU verification tools
         run: |
-          pip install pillow numpy
+          pip install pillow numpy pyyaml
           sudo apt-get update
           sudo apt-get install -y xorriso qemu-system-x86 ovmf
+
+      # Fast-fail on config regressions before the ~25 min ISO build.
+      - name: Validate configs (Calamares/desktop/GRUB/firstboot/assembler)
+        run: python3 -m unittest discover -s tests -v
 
       - name: Generate N3xOS Horizon branding assets
         run: python3 scripts/generate-assets.py
