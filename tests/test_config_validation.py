@@ -163,6 +163,24 @@ class IdentityTest(unittest.TestCase):
                                  str(f.relative_to(ROOT)))
 
 
+class AptHardeningTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.df = read("docker/Dockerfile.rootfs")
+
+    def test_acquire_retries_configured(self):
+        self.assertIn("80n3xos-retries", self.df)
+        self.assertIn('Acquire::Retries "5"', self.df)
+
+    def test_installs_go_through_retry_wrapper(self):
+        # Every package install must use the wrapper (index refresh between
+        # attempts); a bare apt-get install would regress the archive-race fix.
+        self.assertNotRegex(self.df, r"(?m)^\s+apt-get update && apt-get install")
+        self.assertGreaterEqual(self.df.count("n3xos-apt-install"), 5)
+        # Wrapper must still fail the build after exhausting retries.
+        self.assertIn("failed after 5 attempts", self.df)
+
+
 class MakefileTest(unittest.TestCase):
     def test_rootfs_target_has_rule_and_test_welcome_depends_on_it(self):
         mk = read("Makefile")

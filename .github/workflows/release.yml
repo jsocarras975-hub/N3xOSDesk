@@ -92,10 +92,11 @@ jobs:
 
           ## Download
 
-          The ISO is about 3.7 GB, which is bigger than GitHub allows for a single release file, so it is split into parts. Download **all** of these into the same folder:
+          The ISO is about 4.1 GB, which is bigger than GitHub allows for a single release file, so it is split into parts. Download **all** of these into the same folder:
 
           - `n3xos-1.0-amd64.iso.part-aa`
-          - `n3xos-1.0-amd64.iso.part-ab` (and any further parts, if listed)
+          - `n3xos-1.0-amd64.iso.part-ab`
+          - `n3xos-1.0-amd64.iso.part-ac` (and any further parts, if listed)
           - `SHA256SUMS`
 
           ## Join the parts back into one ISO
@@ -109,7 +110,7 @@ jobs:
           **Windows** — open Command Prompt in the download folder and run (list every part, in order, joined with `+`):
 
           ```bat
-          copy /b n3xos-1.0-amd64.iso.part-aa+n3xos-1.0-amd64.iso.part-ab n3xos-1.0-amd64.iso
+          copy /b n3xos-1.0-amd64.iso.part-aa+n3xos-1.0-amd64.iso.part-ab+n3xos-1.0-amd64.iso.part-ac n3xos-1.0-amd64.iso
           ```
 
           ## Verify the download (do not skip this)
